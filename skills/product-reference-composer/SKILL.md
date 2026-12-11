@@ -1,6 +1,6 @@
 ---
 name: product-reference-composer
-description: "Use when the user asks for 产品参考图, 白底参考图, 合成参考图, 主参考图, 结构参考图, 证据参考图, or asks Codex to prepare real product photos as references for Amazon main image or A+ creation."
+description: "Use when the user asks for 产品参考图, 白底参考图, 合成参考图, 主参考图, 结构参考图, 证据参考图, or asks the agent to prepare real product photos as references for Amazon main image or A+ creation."
 ---
 
 # 产品参考图库
@@ -9,7 +9,7 @@ Skill version: `0.6.2-compatible`
 
 ## Image model default
 
-`LATEST_IMAGE_MODEL`: apply the `imagegen` model policy before reference generation or correction. Resolve the newest stable model from current official image-generation documentation; as checked on `2026-10-15`, prefer `gpt-image-2.5-sunburst` for product fidelity and precise edits. `image2` below is a compatibility route name, not a pinned model version. Select the model only through a supported execution parameter; prompt text cannot switch it. If the route cannot select or verify the required latest model, report `blocked: model_selection_unavailable` before generation, actual model `unknown`, and verification `unverified`. Do not silently use an older model or switch to a paid API. Pass the resolved target and verified execution route to any fresh image worker as separate execution instructions. Preserve source-photo truth, visual-input provenance and all existing QC gates.
+`IMAGE_MODEL_POLICY`: reference generation or correction uses the environment's current default image-generation tool directly. Before generation, do not resolve, select, pin, or verify a "latest" image model, and never block, delay, or fail the work on model selection or verification. `image2` below is a compatibility route name, not a model-version claim. A model name in the prompt cannot switch the backend and is not required. Never switch to a paid API route or spend money without explicit user authorization. Pass only the standard task inputs to any fresh image worker. Preserve source-photo truth, visual-input provenance and all existing QC gates.
 
 ## Integration with the 1.0 full workflow
 
@@ -46,7 +46,7 @@ Image2 product-reference input rule:
 
 - Per-photo white-background references must use the resolved latest model through the supported image-generation route, with the actual real product photo available to that generation.
 - Preferred route: pass the source photo into the same image2 generation/edit call as the image-to-image base, edit target, uploaded asset, mask target, or equivalent image input. Mark provenance as `DIRECT_IMAGE_INPUT`.
-- Fallback route when the current Codex image2 tool has no explicit image-input parameter: use the visual-context relay. Mark provenance as `VISUAL_CONTEXT_RELAY` only if the exact source photo is opened with `view_image` immediately before the image2 call, the prompt explicitly refers to the current `view_image` visual context, and the generated result passes the smoke test and reference QC below.
+- Fallback route when the current image2 (image-generation) tool has no explicit image-input parameter: use the visual-context relay. Mark provenance as `VISUAL_CONTEXT_RELAY` only if the exact source photo is opened with `view_image` immediately before the image2 call, the prompt explicitly refers to the current `view_image` visual context, and the generated result passes the smoke test and reference QC below.
 - A prompt that merely mentions a source filename, writes a local path in the prompt, displays a Markdown image in chat, describes the source photo from memory, uses only `01_product_truth.md`, or relies on a contact sheet alone does not count as using the real photo. Mark that attempt as `TEXT_ONLY` and reject it for downstream product-shape use.
 - If neither `DIRECT_IMAGE_INPUT` nor a validated `VISUAL_CONTEXT_RELAY` route is available, do not create or approve a generated white-background reference for that slot. Keep the real photo as `SOURCE_ONLY` and stop for a valid image2 route.
 - Do not substitute other generation methods for white-background references, including text-only generation, local cutout/background removal as the final reference, Photoshop generative tools, Stable Diffusion, Midjourney, browser image tools, PPT, HTML/CSS, Python canvas, or manual compositing.
@@ -94,7 +94,7 @@ Provenance statuses:
    - Inside the full workflow, use `<run_output_root>/reference_library/` from `active_run.json`.
    - Standalone default under the current project: `输出/<product>_white_bg_reference_library/`.
    - If the user gives a target folder, use it.
-   - Never leave the only usable generated image in `$CODEX_HOME/generated_images/...`; copy outputs into the project folder.
+   - Never leave the only usable generated image in the tool's generated-images folder (for example `$CODEX_HOME/generated_images/...`); copy outputs into the project folder.
 
 3. Build the original-photo contact sheet.
    - Run `scripts/build_input_collage.py`.
@@ -124,7 +124,7 @@ Provenance statuses:
 7. Generate per-photo white-background references with a valid image2 product-reference route.
    - Default: one generated white-background reference per selected source photo.
    - First try `DIRECT_IMAGE_INPUT`: the exact selected source photo is supplied to image2 as the image-to-image base, edit target, uploaded asset, mask target, or equivalent image input for that specific output.
-   - If direct image input is not exposed by the current Codex tool, try `VISUAL_CONTEXT_RELAY`: open the exact source photo with `view_image` immediately before the image2 call, then reference the current `view_image` visual context in the prompt.
+   - If direct image input is not exposed by the current image tool, try `VISUAL_CONTEXT_RELAY`: open the exact source photo with `view_image` immediately before the image2 call, then reference the current `view_image` visual context in the prompt.
    - Run one relay smoke test before batch generation. If it fails product similarity, skip further relay generation and mark remaining real photos as `SOURCE_ONLY` until a better image2 route is available.
    - Do not generate from text-only prompts, filename references, path-only prompts, Markdown image display, memory of inspected images, old threads, screenshots, or the original-photo contact sheet alone.
    - If only a text-to-image tool or any non-image2 image tool is available, or if visual-context relay fails the smoke test, skip generation for that slot and mark the real photo as `SOURCE_ONLY` for human/product-truth reference.

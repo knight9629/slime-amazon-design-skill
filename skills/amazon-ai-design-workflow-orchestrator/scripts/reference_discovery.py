@@ -20,7 +20,15 @@ AXES = ("visual", "layout")
 POOL = "visual_reference_pool.json"
 PENDING = "visual_reference_pool.pending.json"
 PROFILE = "visual_preference_profile.json"
-DEFAULT_LIBRARY = Path.home() / ".codex/reference-libraries/amazon-design"
+DEFAULT_LIBRARY = Path.home() / ".agents/reference-libraries/amazon-design"
+LEGACY_LIBRARY = Path.home() / ".codex/reference-libraries/amazon-design"
+
+
+def default_library_root() -> Path:
+    """Shared across agent platforms; reuse a legacy Codex library if present."""
+    if not DEFAULT_LIBRARY.exists() and LEGACY_LIBRARY.exists():
+        return LEGACY_LIBRARY
+    return DEFAULT_LIBRARY
 
 
 def digest(path: Path) -> str:
@@ -524,7 +532,7 @@ def main() -> int:
     parser.add_argument("--project-root", type=Path, required=True)
     parser.add_argument("--payload", type=Path)
     parser.add_argument("--candidates", type=Path)
-    parser.add_argument("--library-root", type=Path, default=DEFAULT_LIBRARY)
+    parser.add_argument("--library-root", type=Path, default=default_library_root())
     parser.add_argument("--query", default="")
     parser.add_argument("--purpose", choices=AXES)
     parser.add_argument("--action", choices=["CONTINUE", "RESEARCH_ALL", "RESEARCH_REJECTED"])

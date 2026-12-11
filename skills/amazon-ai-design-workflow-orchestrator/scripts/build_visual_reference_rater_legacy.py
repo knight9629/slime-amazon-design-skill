@@ -16,7 +16,7 @@ try:
     from PIL import Image, ImageDraw, ImageOps
 except ModuleNotFoundError as exc:  # pragma: no cover - exercised by CLI runtime selection
     raise SystemExit(
-        "Pillow is required. Use the bundled Codex Python runtime or install Pillow."
+        "Pillow is required. Use an available Python 3 runtime or install Pillow."
     ) from exc
 
 from design_workflow_state import (

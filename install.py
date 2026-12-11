@@ -25,7 +25,7 @@ def check_environment():
             print(label + "：未就绪（未安装或无法导入）")
     if not ready:
         print("运行环境未就绪。请使用 Python 3.10+，并在该 Python 环境执行：python3 -m pip install -r requirements.txt")
-    print("浏览、生图及真实图片引用能力仍需在 Codex 中检查；本检查不代表已完成生图或设计验收。")
+    print("浏览、生图及真实图片引用能力仍需在所用智能体环境中检查；本检查不代表已完成生图或设计验收。")
     return ready
 
 
@@ -89,25 +89,37 @@ def install(root, dest, manifest, backup):
         print("原有 Skill 已备份（保留原符号链接）：" + str(backup_dir))
 
 
+def default_skills_dir():
+    """Pick a skills directory shared by common agent platforms."""
+    for env_name in ("CODEX_HOME", "AGENT_HOME"):
+        value = os.environ.get(env_name)
+        if value:
+            return Path(value) / "skills"
+    for folder in (".codex", ".claude", ".agents", ".cursor"):
+        candidate = Path.home() / folder / "skills"
+        if candidate.is_dir():
+            return candidate
+    return Path.home() / ".codex" / "skills"
+
+
 def main():
     parser = argparse.ArgumentParser(description="安装史莱姆亚马逊设计 Skill 完整包。")
     parser.add_argument("--check", action="store_true", help="只检查包和运行环境，不写入安装目录")
-    default_home = Path(os.environ.get("CODEX_HOME") or str(Path.home() / ".codex"))
-    parser.add_argument("--dest", type=Path, default=default_home / "skills", help="指定 Skill 安装目录")
+    parser.add_argument("--dest", type=Path, default=default_skills_dir(), help="指定 Skill 安装目录（当前智能体实际使用的技能目录）")
     parser.add_argument("--backup", action="store_true", help="将同名 Skill 移到目录外备份后更新")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     try:
         manifest = verify_package(root)
         print("安装包文件完整：6 个 Skill，发行版本 " + manifest["version"] + "。")
-        print("Codex 技能目录：" + str(args.dest.expanduser().resolve()))
+        print("技能安装目录：" + str(args.dest.expanduser().resolve()))
         ready = check_environment()
         if args.check:
             return 0 if ready else 2
         install(root, args.dest, manifest, args.backup)
         if not ready:
             print("文件已安装；运行环境尚未就绪，请按上方提示补齐后重新执行 --check。")
-        print("请重新打开 Codex 或新建对话，让新安装的 Skills 被识别。")
+        print("请重新打开智能体客户端或新建对话，让新安装的 Skills 被识别。")
         return 0
     except (OSError, ValueError, TypeError) as error:
         print("安装失败：" + str(error), file=sys.stderr)

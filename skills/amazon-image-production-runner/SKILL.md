@@ -12,11 +12,9 @@ This is the stable `1.0.0` production runner. Ordinary Amazon main-image/A+ requ
 
 ## Image model default
 
-`LATEST_IMAGE_MODEL`: inherit the orchestrator's current, officially resolved model and apply the `imagegen` model policy. As checked on `2026-10-15`, the preferred target for product fidelity and precise edits is `gpt-image-2.5-sunburst`; recheck current official image-generation documentation for each new run. `image2`, `provider: image2` and `IMAGE2_PROVENANCE_GATE` are compatibility identifiers, not proof of an actual model version or a ban on newer GPT Image models.
+`IMAGE_MODEL_POLICY`: use the environment's current default image-generation tool directly. Before generation, do not resolve, select, pin, or verify a "latest" image model, and never block, delay, or fail a run on model selection or verification. `image2`, `provider: image2` and `IMAGE2_PROVENANCE_GATE` are compatibility identifiers for the generation route, not model-version claims. If the tool exposes the actual model name, record it as-is in the existing controller notes; if it does not, leave that detail blank. A model name in the prompt cannot choose the backend and is not required. Never switch to a paid API route or spend money without explicit user authorization. Preserve existing references, approved content, scope and QC gates; leave old generation records intact.
 
-Before dispatch, confirm a supported model-selection parameter or current first-party runtime guarantee. A model name in the prompt cannot choose the backend. If selection or verification is unavailable for the required latest model, report `blocked: model_selection_unavailable`, actual model `unknown`, and verification `unverified`; do not generate, claim an upgrade, downgrade, or silently switch to a paid API. Preserve existing references, approved content, scope and QC gates. Record target/actual model, verification and official source separately from the legacy provider in the existing controller notes; leave old generation records intact.
-
-Inline the resolved model/route and verification state as execution instructions outside the unchanged five-field image packet and outside the image prompt. Every fresh image worker must receive them without reading extra files and return a standard `OTHER` failure with `model_selection_unavailable` if that execution route is unavailable.
+Every fresh image worker receives the unchanged five-field packet and calls the default generation tool once. No model-resolution or model-verification instructions are inlined, and no `model_selection_unavailable` failure applies.
 
 ## Goal
 
@@ -70,7 +68,7 @@ If the selected style is unclear, ask for the selected style before generating. 
 Read `references/agentic_production_contract.md` before dispatching production subagents. Before plan/export work, read `references/layout_matrix_contract.md`, `references/product_exposure_role_check.md`, and `references/slot_manifest_contract.md`; scope follows the stable orchestrator `references/production_scope_contract.md`, and preferences follow its `references/reference_discovery.md`. Use the available subagent mechanism such as `spawn_agent` only for independent work with non-overlapping outputs.
 
 - `CONTROLLER_SINGLE_WRITER`: the production controller alone publishes the official matrix, final prompt set, controller QC verdict, checkpoint, partial manifest, and final manifest.
-- `CONTROLLER_PLUS_THREE`: Codex has 4 total concurrent agent slots; the controller uses one and may keep up to 3 child workers active.
+- `CONTROLLER_PLUS_THREE`: when the host platform has 4 total concurrent agent slots (the Codex default), the controller uses one and may keep up to 3 child workers active. On platforms with a different cap, keep the same rule — the controller reserves one slot and at most 3 child workers run concurrently, scaling down only when the platform cap cannot fit them.
 - `NO_SMOKE_GATES`: reference, MAIN, and A+ smoke tests are disabled. Approved prompts/references unlock the complete raw queue.
 - `UNIFIED_READY_QUEUE`: merge every approved independent MAIN and A+ slot into one cross-batch generation queue before the first call while preserving separate MAIN/A+ QC verdicts.
 - `FIXED_THREE_LANE`: under `STEADY_WORKER_POOL`, keep 3 child image workers active whenever at least 3 ready slots remain and refill on completion events.

@@ -5,7 +5,7 @@ Version: `1.0.0`
 ## 强制不变量
 
 - `CONTROLLER_SINGLE_WRITER`: 主控是正式事实、状态、QC 结论和 manifest 的唯一写入者。图片子智能体只可写自己唯一的 raw 图片路径。
-- `CONTROLLER_PLUS_THREE`: Codex 总并发上限为 4；主控占 1 个槽位，可同时运行 3 个子智能体。
+- `CONTROLLER_PLUS_THREE`: 宿主平台总并发上限为 4 时（如 Codex 默认）：主控占 1 个槽位，可同时运行 3 个子智能体；其他平台同样最多 3 个子智能体，仅在平台并发上限不足时按“上限减一”下调。
 - `BOUNDED_PARALLELISM`: 只有依赖已完成且写入文件不重叠的任务可以并行。
 - `FIXED_THREE_LANE`: 正式生图阶段存在至少 3 个 ready slot 时，固定填满 3 个子智能体；任一完成就立即补位，不等小批次栅栏。
 - `STEADY_WORKER_POOL`: 生图 ready queue 非空时持续补位；最后不足 3 个 slot 时才自然降至 2/1 路。
@@ -68,7 +68,7 @@ Version: `1.0.0`
 
 ## 图片 worker 五字段任务包
 
-`LATEST_IMAGE_MODEL`: 主控先核对当前官方模型文档并验证可执行路线，再在 worker 任务消息中内联“已解析的目标模型、支持该模型的执行路线、版本验证状态”。这些是独立于五字段业务 packet 的执行指令，不追加 packet 字段，也不把模型名称塞进生图 prompt 冒充模型选择。`image2` / `provider: image2` 是兼容路线标识，不是真实模型版本。worker 不读额外文件；无法执行指定路线时返回标准 `OTHER` 失败，`error_message` 包含 `model_selection_unavailable`。严格要求最新模型而路线不可选择/核实时，主控在派发前标记 blocked，实际模型记为 `unknown` / `unverified`；不得偷偷改用付费 API。目标/实际模型、验证依据与官方来源由主控记录在既有 run notes，最小回执不构成底层版本证明。
+`IMAGE_MODEL_POLICY`: 生图直接使用环境当前默认图像生成工具。生成前无需解析、选择、锁定或验证“最新”图像模型，也不得因模型选择/验证问题阻塞、推迟或判失败。`image2` / `provider: image2` 是兼容路线标识，不是模型版本声明。工具若暴露实际模型名，由主控按实记录在既有 run notes，无需任何验证步骤；未暴露则留空。不得把模型名称塞进生图 prompt 冒充模型选择，prompt 中无需模型名。未经用户明确授权不得改用付费 API 或产生费用。五字段业务 packet 保持不变；worker 不读额外文件，不存在 `model_selection_unavailable` 失败。
 
 图片 packet 只能包含：
 

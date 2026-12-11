@@ -199,7 +199,7 @@ No-positive-anchor, different visual/layout winners or a mixed `1/-1` card creat
 
 ## Curated library
 
-Default library root: `~/.codex/reference-libraries/amazon-design`.
+Default library root: `~/.agents/reference-libraries/amazon-design` (shared across agent platforms). A legacy `~/.codex/reference-libraries/amazon-design` is reused automatically when it already exists, and `--library-root` can point to any other location.
 
 ```bash
 python3 '<orchestrator-dir>/scripts/reference_discovery.py' favorites-add \
@@ -213,7 +213,7 @@ python3 '<orchestrator-dir>/scripts/reference_discovery.py' favorites-find \
   --project-root '<project-root>'
 ```
 
-- Add only reference evidence the user explicitly rated `1`, for that corresponding purpose. The user-approved stable workflow authorizes this operational library update; it does not authorize editing long-term Codex memory or unrelated skills.
+- Add only reference evidence the user explicitly rated `1`, for that corresponding purpose. The user-approved stable workflow authorizes this operational library update; it does not authorize editing the agent's long-term memory or unrelated skills.
 - Record source/project URL, purpose, search tags, image hashes and rating provenance. Save reusable reference images within the library; runtime assets are not committed to the skill repository.
 - Do not store current-product facts, specifications, account data, user-private product photos or unsupported taste guesses in this reference library.
 - Do not bootstrap the library from old project folders, chat memory or files called “liked” without a verifiable explicit rating. Freshly retrieving an old asset does not retroactively approve it.
