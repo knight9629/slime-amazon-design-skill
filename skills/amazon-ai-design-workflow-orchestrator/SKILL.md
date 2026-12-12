@@ -1,26 +1,30 @@
 ---
 name: amazon-ai-design-workflow-orchestrator
-description: "Use when the user invokes 史莱姆亚马逊设计skill or the Amazon 主图A+ / 主图+A+ design skill, asks for Amazon main-image and A+ workflow execution, or needs project-stage control across product references, research, style sampling, prompts, image2 generation, QC, and export."
+description: "Use when the user invokes 史莱姆设计skill, 史莱姆亚马逊设计skill or the Amazon 主图A+ / 主图+A+ design skill, asks for Amazon main-image and A+ workflow execution, or needs project-stage control across product references, research, style sampling, prompts, image2 generation, QC, and export."
 ---
 
 # 史莱姆亚马逊设计skill
 
-Skill version: `1.0.0`
+Skill version: `1.1.0`
 
 
-This is the stable `1.0.0` release and the default for ordinary Amazon main-image/A+ requests.
+This is the stable `1.1.0` release and the default for ordinary Amazon main-image/A+ requests.
 
 ## Image model default
 
-`LATEST_IMAGE_MODEL`: apply the `imagegen` model policy before generation. Resolve the newest stable model from current official image-generation documentation at the start of a run; as checked on `2026-10-15`, prefer `gpt-image-2.5-sunburst` for product fidelity and precise edits. Keep that selection for the run and recheck for a new run. `image2`, `provider: image2` and `IMAGE2_PROVENANCE_GATE` are compatibility identifiers, not a model-version pin; they allow a newer model on the same supported route.
+`LATEST_IMAGE_MODEL` — Prefer the newest stable model available through the authorized route. For ordinary requests use the built-in tool with real reference inputs. If the runtime does not expose a version, record `unknown` / `unverified` and continue without a version claim. `image2` remains a compatibility identifier. For a required specific or verifiably latest model, check current first-party documentation and execution controls before dispatch. If that requirement cannot be met, stop with `blocked: model_selection_unavailable`. Never select a backend by prompt or switch to a paid route without explicit permission. Inherit stricter user requirements and all visual-input, scope and QC rules.
 
-Select the model through a supported execution parameter or verify a current first-party runtime guarantee. Prompt text cannot select a backend. If the required latest model cannot be selected or verified, report `blocked: model_selection_unavailable` before generation; record actual model `unknown` and verification `unverified`, and do not claim an upgrade. A latest-model preference does not authorize a new paid API route or spending. Preserve current product, reference, copy, scope and QC gates and all historical generation records.
+Keep target, actual model, verification and source separate in controller notes. Pass the capability and strictness decision to workers outside the five-field packet and image prompt. A worker unable to meet a strict requirement returns `OTHER` with `model_selection_unavailable`.
 
-The controller records target model, actual model when exposed, verification status and official source in the existing run notes, separately from provider. Before dispatch, inline the resolved model/route and verification state as execution instructions outside the five-field image packet and outside the image prompt. Fresh workers must receive these instructions without reading extra files; if they cannot execute the verified route, they return a standard `OTHER` failure with `model_selection_unavailable`. Do not dispatch an unverified route to satisfy a strict latest-model requirement.
+## Portable workflow
+
+Resolve the six modules from the parent of this Skill's resolved directory. Use the companion instructions and scripts in that same bundle even if an older independent copy has the same name. Start from the seller's current materials. An empty preference library, no review data, or no OCR installation is valid. Do not require the publisher's accounts, absolute paths, saved preferences or paid services. Check generation, evidence, browsing and worker availability before the relevant step. Use the controller sequentially when workers are unavailable. If a required capability is missing, continue independent work and identify the affected step without marking it complete.
 
 ## Goal
 
 Act as the full-flow controller for Amazon main-image and A+ production.
+
+For a request limited to analysis, a brief or a design plan, use `references/buyer_evidence.md` and the relevant companion instructions. Deliver the requested decisions and coverage limits without starting a production run, generating images or requiring production-only inputs.
 
 Calling this skill for a new image set means `FULL_FLOW` by default. Directed edits to an approved existing baseline follow `SCOPED_REVISION` below. Use `QUICK_TASK` only when the user explicitly asks for a sample, test image, first-screen test, or an ordinary 1-3 image task. A quick task stays in the current task and does not count as full-flow progress.
 
@@ -34,7 +38,7 @@ The controller must:
 - generate at least three white-background reference images from the photographed product images at the beginning of the workflow;
 - resolve a dynamic Product Facts Gate before big-brand research, style samples, or full production, asking only about remaining blocking facts;
 - use the lightest valid reference route;
-- research competitors and current big-brand cases for every product;
+- assess available competitor evidence for each product, record coverage gaps and find current design references by purpose;
 - find references by visual/layout purpose, reuse explicitly liked favorites, and refresh rejected candidates with minimal user input;
 - compare three styles with one representative image per style;
 - carry product-exposure role checks into the compact production context and formal production planning;
@@ -126,7 +130,7 @@ Parallel work never weakens the Human Gates, Product Facts Gate, visual-input ga
 - `INTERRUPTION_RESUME`: treat Mac sleep, display-off, or network loss as external suspension. Resume from `active_run.json`, the task registry, reports, and files already on disk; do not replay completed skill reads, state scans, generations, or QC.
 - `REFERENCE_THREE_WAY_PARALLEL`: generate the main, angle, and structure white-background references together with three thin image workers. Run QC only after all three raw references exist, then ask for one manual approval.
 
-### 1.0.0 Machine Gates
+### 1.1.0 Machine Gates
 
 - `ONE_MESSAGE_SCOPE_INTAKE`: run `scripts/bootstrap_run.py` once to create `active_run.json`, `source_inventory.json`, `competitor_zip_inventory.json`, `production_scope.template.json`, and the registered run output folder `run_output_root`. Relay its `warnings` (unmarked photo folders, `.HEIC` or other photos to convert) to the user before relying on the inventory. Ask every missing scope field in one consolidated message. After the answer, validate all enabled counts/formats and atomically write `production_scope.json`; invalid data must not touch the canonical file.
 - `REFERENCE_FIDELITY_LOCK`: after `reference_strategy.json`, hash-bind the lightweight structural `must_preserve` and `forbidden_drift` rules in `reference_fidelity_lock.json` before generating any white-background reference. Every selected source needs at least one lock row.
@@ -148,8 +152,8 @@ Parallel work never weakens the Human Gates, Product Facts Gate, visual-input ga
 - For the default formal image2 route, do not substitute other generative routes such as PPT, HTML/CSS, Python canvas, Photoshop generative tools, Stable Diffusion, Midjourney, browser image tools, or manual compositing. Explicit user-requested alternatives follow `ARTIFACT_SCOPED_METHOD` for the named output only.
 - For that default route, local scripts are allowed only for deterministic contact sheets, size checks, same-aspect resizing, previews, manifests, checkpoints, and packaging.
 - `BOUNDED_RATIO_EXPORT`: every exported file has the exact target pixel size. The image tool returns a fixed pixel budget, so raw files land slightly off non-square targets (for example `1122x1402` for 4:5 or `1959x803` for `1464x600`). A raw whose aspect ratio is within 1% of the target is resampled directly to the exact size and recorded in `dimension_corrections`; same-aspect raws are simply resized. A raw more than 1% off returns that slot to image2. Crop, pad, visible stretch, stitching, compositing, or content rewriting stay forbidden.
-- For every `4:5 portrait` main-image prompt, apply the stable runner version `1.0.0` Main 4:5 Image2 Ratio Prompt Rule. This improves raw `4:5` compliance but does not guarantee exact pixels, so raw dimensions still require QC.
-- Product truth and confirmed local details outrank style, competitor claims, and category playbooks.
+- For every `4:5 portrait` main-image prompt, apply the stable runner version `1.1.0` Main 4:5 Image2 Ratio Prompt Rule. This improves raw `4:5` compliance but does not guarantee exact pixels, so raw dimensions still require QC.
+- Product truth and confirmed local details outrank style, competitor claims and unverified buyer hypotheses.
 - Do not invent specifications, accessories, ports, controls, screens, apps, package contents, certifications, logos, authorization claims, or unconfirmed capabilities.
 - Do not default every image to a full-product composition. Product appearance must serve recognition, proof, understanding, or trust for that slot.
 - Do not force a fixed number of no-product images. All slots may show the product only when each product appearance has a different module task, product role, visual role, or proof function.
@@ -202,7 +206,7 @@ Do not stop merely because a brief, matrix, prompt document, checkpoint, or `PAS
 | `REFERENCE_QC` | Automated reference QC is `PASS` / `PASS_WITH_NOTES` | `REFERENCE_APPROVAL` |
 | `REFERENCE_APPROVAL` | User approval exists | `PRODUCT_DETAIL_LOCKS` |
 | `PRODUCT_DETAIL_LOCKS` | `01_product_truth.md` and `03_product_detail_locks.md` exist | `COMPETITOR_RESEARCH` |
-| `COMPETITOR_RESEARCH` | Product-specific competitor display-logic brief exists | `PRODUCT_BRIEF` |
+| `COMPETITOR_RESEARCH` | Competitor brief records supported observations or a coverage gap | `PRODUCT_BRIEF` |
 | `PRODUCT_BRIEF` | Self-product selling-point brief exists | `PRODUCT_FACTS_GATE` |
 | `PRODUCT_FACTS_GATE` | Dynamic critical product facts are confirmed or intentionally excluded | `BIG_BRAND_RESEARCH` |
 | `BIG_BRAND_RESEARCH` | Current product-specific big-brand case library exists | `VISUAL_PREFERENCE_CALIBRATION` |
@@ -246,7 +250,7 @@ Create this at the project root after resolving the current project folder. It p
 ```json
 {
   "version": 1,
-  "workflow_version": "1.0.0",
+  "workflow_version": "1.1.0",
   "run_identity": "2026-06-30-product-name-run1",
   "active_paths": [
     "拍摄图",
@@ -260,7 +264,7 @@ Create this at the project root after resolving the current project folder. It p
 Rules:
 
 - `run_identity` must change for a new clean run or new test package.
-- `workflow_version: 1.0.0` marks a new stable run and requires the purpose-based v2 reference gate. `bootstrap_run.py` writes it automatically. Existing v1 files are not silently approved or rewritten; use a separate new run and v2 pool when migrating an old project.
+- `workflow_version: 1.1.0` marks a new stable run and requires the purpose-based v2 reference gate. `bootstrap_run.py` writes it automatically. Existing v1 files are not silently approved or rewritten; use a separate new run and v2 pool when migrating an old project.
 - `active_paths` should name only the current source folders, competitor evidence folders, and the run output folder; `bootstrap_run.py` registers all three. The state script only scans root files and these folders.
 - `RUN_OUTPUT_ROOT`: write every artifact this run generates under `run_output_root`: the white-background library in `<run_output_root>/reference_library/`, A/B/C samples in `<run_output_root>/style_samples/style_<A|B|C>/`, and formal production in `<run_output_root>/full_production/<style>/`. Root-level decision files such as `production_scope.json` stay at the project root. If a current-run artifact must live elsewhere (for example a reused approved reference folder the user names), register that existing folder with `scripts/bootstrap_run.py --project-root <root> --add-active-path <folder>`.
 - The state script may fall back to legacy unscoped scanning when this file is missing. A historical project with no version marker and neither preference artifact remains readable without retroactive regression; creating either preference artifact opts that project into the full gate. Formal new runs must create this file during initialization.
@@ -311,7 +315,7 @@ Use `references/reference_discovery.md` as the v2 source of truth. Keep source/e
 
 ### `production_plan.json`
 
-After style selection and compact context preparation, write one approved plan containing the current `visual_preference_profile_sha256` plus every slot's group, canonical output path, target size, module task, product role/exposure, exact references, prompt, raster copy, estimated duration, and independence. `scripts/derive_production_artifacts.py` rejects a stale profile binding; edit the plan and regenerate when the profile or a slot fact changes.
+After style selection and compact context preparation, write the plan in `<run_output_root>/full_production/<style>/`. Follow the runner’s `references/layout_matrix_contract.md` for the buyer decision, evidence sources, image role and mobile check. Include the current `visual_preference_profile_sha256` plus every slot's group, canonical output path, target size, module task, product role/exposure, exact references, prompt, raster copy, estimated duration, and independence. `scripts/derive_production_artifacts.py` rejects a stale profile binding; edit the plan and regenerate when the profile or a slot fact changes.
 
 ## Workflow
 
@@ -362,9 +366,9 @@ Run these stages for every product; do not reuse another product's research as t
 
 #### Competitor research
 
-Invoke `amazon-competitor-creative-research` when `竞品卖点与展示逻辑整理.md` is missing.
+Use `amazon-competitor-creative-research` when `竞品卖点与展示逻辑整理.md` is missing. Write any coverage gap in that file so the workflow can continue without a competitor upload.
 
-- Analyze display order, visual proof, message priority, A+ structure, scene logic, and risk points.
+- Analyze display order, visual proof, message priority, A+ structure, scene logic, and risk points. If credible peers cannot be found in the available materials or authorized research, record the coverage gap in the same brief and proceed from product evidence without inventing comparisons.
 - Do not copy competitor images, wording, layouts, brand assets, claims, ratings, or reviews.
 - Keep the output focused on decisions that affect the current image set.
 
@@ -375,7 +379,8 @@ Invoke `amazon-product-selling-point-brief` when `我的产品信息与卖点优
 - Product facts outrank competitor claims.
 - Latest explicit user facts outrank older notes.
 - Unknown or unsupported facts remain unknown; do not infer them as confirmed.
-- Use only a clearly matched category playbook section from `references/category_design_playbooks.md`.
+- Read `references/buyer_evidence.md`. Build `购买问题与画面证据` in the brief from the current variant, purchase situation, available customer evidence and confirmed product facts. Use the same reasoning for a product with no direct peers. Keep hypotheses distinct from observations. A category label supplies no layout, styling, order or claim.
+- Prioritize the unresolved question with the strongest consequence for purchase and the clearest evidence. Carry the decision, proof and limits through references, A/B/C, the selected plan and final QC. Reuse valid earlier evidence and approvals for existing runs, without requiring a rewritten brief.
 
 #### Dynamic Product Facts Gate
 
@@ -383,24 +388,18 @@ After the self-product brief exists, create or update `product_facts_gate.md` be
 
 This is not a fixed questionnaire. Generate the shortest useful question set from the current product:
 
-1. Identify the product category from product truth, competitor set, visible form, Amazon use case, and buyer purchase reason.
+1. Identify the actual variant, purchase context and decision to support. Use the marketplace and category only for applicable requirements and research.
 2. List only the facts that materially change claims, visual modules, compliance risk, scale, included items, or user-result proof.
 3. Group questions by claim family instead of asking every possible parameter.
 4. Ask for source-backed values when possible: spec sheet, manual, package label, official page, test data, certification, or user confirmation.
 5. If a fact is unknown but the user accepts excluding that claim, record it under `Unknown but intentionally excluded`.
 6. Do not proceed until `product_facts_confirmation.md` exists with `Status: CONFIRMED`, `APPROVED`, `PASS`, or `NO_BLOCKING_MISSING_FACTS`.
 
-Examples of dynamic fact families:
-
-- Electrical appliance: dimensions, weight, power/input, battery/cord limits, runtime, modes/gears, noise, adjustable angle, cleaning, safety/certification, package contents.
-- Furniture/storage: dimensions, material, load capacity, installation, included hardware, room fit, safety limits, package contents.
-- Apparel/accessory: size chart, fabric/material, fit, care, color variants, closure, model/body guidance, compliance claims.
-- Beauty/personal care: ingredients/material contact, mode levels, waterproof rating, charging, use areas, safety/certification, before/after claim proof.
-- Electronics/projector/device: core specs, ports, connectivity, OS/app support, power, compatibility, heat/noise, accessories, certifications, content/logo authorization.
+If feedback is absent, derive possible questions from demonstrable use and label the inference. Skip unrelated questions and exclude any unsupported promise. No extra approval is needed for evidence already confirmed in scope.
 
 `product_facts_gate.md` should contain:
 
-- Detected category and buyer purchase reason.
+- Current offer, buyer purchase reason, evidence source and any uncertainty.
 - Confirmed facts already supported by evidence.
 - Missing critical facts and why each affects images or claims.
 - Claims to avoid unless confirmed.
@@ -419,7 +418,7 @@ Examples of dynamic fact families:
 
 Create `大牌设计案例与版式库.md` for the current product before style recommendation and follow `references/reference_discovery.md`.
 
-- Use competitor A+/listing material for selling-point order, purchase reasons and proof logic.
+- Compare competitor A+/listing material with the ranked buyer questions. Reuse only ideas that help this product demonstrate a supported answer.
 - Search `visual` needs such as product finish, lighting, material and scene composition separately from `layout` needs such as headlines, parameter hierarchy, icons and reading rhythm. A case may serve one purpose only.
 - First retrieve compatible favorites, then add new cases and explore authors, studios and related projects. Design sites are useful sources, not a fixed list or quota.
 - Inspect the actual images and remove duplicates, broken sources and unreadable evidence. For layout candidates, visible typography or information organization must exist. Do not ask the user to identify image positions, assign production modules, or explain suitability.
@@ -434,7 +433,7 @@ Create `大牌设计案例与版式库.md` for the current product before style 
 3. For `RESEARCH_ALL`, change search terms/sources/directions and replace the current batch. For `RESEARCH_REJECTED`, preserve liked candidate evidence and ratings and replace the rest. A mixed-purpose card keeps only its liked axis for carryover.
 4. If a required purpose has no positive anchor, continue reference research automatically after reporting that result. Do not generate images to compensate for a weak reference pool.
 5. Once `CONTINUE` succeeds, derive the hash-bound profile from explicit ratings and proceed to the existing A/B/C `STYLE_SAMPLES` comparison. Different visual/layout favorites are valid and do not create an extra pairwise gate or a profile-approval question.
-6. Add explicitly liked purpose/evidence to the curated library. New library matches must be rated again for the current project; automatic library retrieval never means current approval.
+6. Save explicitly liked purpose/evidence to the curated library only when authorized. Otherwise keep the decisions project-local. New library matches must be rated again for the current project; automatic library retrieval never means current approval.
 
 ### 4. Three Comparable Style Samples
 
@@ -457,9 +456,10 @@ After style choice:
 - Confirm that `production_scope.json` has complete aggregate counts; a Premium carousel assignment may remain `DEFERRED_TO_LAYOUT_MATRIX` until the formal layout matrix.
 - Create compact `production_handoff.md` and `production_context_pack.md`.
 - Treat those files as the controller's compact production context for subagents and recovery, not as a reason to start another task.
-- Include the version `1.0.0` direct visual-input and provenance gates, `visual_preference_profile.json` visual/layout systems and rejected patterns, positive creative-direction prompt rules, product-exposure role check, thin-worker production contract, and `4:5 portrait` main-image numeric ratio prompt rule in the context. Before prompt writing, each formal production slot must define `模块任务` / image task, `产品角色` / product role, product exposure level `P0`-`P4`, product reference and angle, and `重复风险` / repeat risk.
+- Include the buyer questions, variant-specific answers, source locations and proof methods from `购买问题与画面证据`. Apply the per-slot schema in `../amazon-image-production-runner/references/layout_matrix_contract.md`. Use `image_role` to distinguish the primary listing image from gallery images and use narrow previews to verify legibility.
+- Include the version `1.1.0` direct visual-input and provenance gates, `visual_preference_profile.json` visual/layout systems and rejected patterns, positive creative-direction prompt rules, product-exposure role check, thin-worker production contract, and `4:5 portrait` main-image numeric ratio prompt rule in the context. Before prompt writing, each formal production slot must define `模块任务` / image task, `产品角色` / product role, product exposure level `P0`-`P4`, product reference and angle, and `重复风险` / repeat risk.
 - Include the No-product challenge: if removing the product does not weaken necessary buyer proof, the slot should become a product-free module (`P0`) or a local/detail proof (`P1`), not another complete product.
-- Include the Visual Repetition Gate: if many slots use the same product reference and angle, the same small product on furniture, or the same complete-product corner anchor, repeat risk is high and the matrix must revise before prompts.
+- Include the Visual Repetition Gate: if many slots use the same product reference and angle, the same small product in a repeated setting, or the same complete-product corner anchor, repeat risk is high and the matrix must revise before prompts.
 - Do not require a fixed P0/P1 count. If every slot shows the product, the context pack must explain why each appearance is visually and functionally different; role-label differences alone are not enough.
 - `SAME_TASK_CONTINUATION`: perform the phase-boundary state refresh and immediately continue from `CONTEXT_PACK_PREP` to the canonical `PRODUCTION_PLAN`, derive the matrix/prompts/task scaffolding, then invoke `amazon-image-production-runner` inside the current task. Do not stop for another user message merely because the context files were written.
 - Pass only immutable facts, selected-style decisions, exact paths, current stage, and task-specific inputs to each subagent. Do not paste the full conversation into worker packets.
@@ -474,7 +474,7 @@ If `OPTIONAL_CONTEXT_HANDOFF` is actually triggered, use this compact continuati
 生产范围：读取 `<production_scope.json>`
 必须读取：`<production_context_pack.md>`、`<production_handoff.md>`、`<01_product_truth.md>`、`<03_product_detail_locks.md>`、`<90_reference_selection_guide.md if present>`
 恢复位置：`<next slot or from scratch>`
-生成规则：优先使用 `DIRECT_IMAGE_INPUT`，把该 slot 的精确本地参考图/源图通过生图工具原生引用输入传入；只有原生附件不可用时才回退到 `VISUAL_CONTEXT_RELAY`，紧邻生图前用 `view_image` 加载并带 `NO VIEW_IMAGE INPUT` canary；读取并执行 `visual_preference_profile.json` 的画面系统、排版系统、混合规则和拒绝项；在生图阶段边界批量写入 `generation_ledger.jsonl`；禁止把 Markdown 贴图、文件名、prompt 路径文字、旧聊天视觉上下文或 `TEXT_ONLY` 当作正式参考输入；正式提示词执行 `POSITIVE_CREATIVE_DIRECTION`、`ONE_VISUAL_MEMORY_POINT`、`COPY_OCCURRENCE_RULE` 和 `EVIDENCE_BASED_OMISSION`；`4:5 portrait` 主图 prompt 必须 apply stable runner 1.0.0 Main 4:5 Image2 Ratio Prompt Rule；以 `production_plan.json` 为唯一槽位事实源；Premium A+ 只使用 static modules / carousel modules；如果 `carousel_assignment_status` 为 `DEFERRED_TO_LAYOUT_MATRIX`，先根据页面展示逻辑完成计划，再写回 `RESOLVED` 和精确 `carousel_modules`，禁止在解析前写 prompt。
+生成规则：优先使用 `DIRECT_IMAGE_INPUT`，把该 slot 的精确本地参考图/源图通过生图工具原生引用输入传入；只有原生附件不可用时才回退到 `VISUAL_CONTEXT_RELAY`，紧邻生图前用 `view_image` 加载并带 `NO VIEW_IMAGE INPUT` canary；读取并执行 `visual_preference_profile.json` 的画面系统、排版系统、混合规则和拒绝项；在生图阶段边界批量写入 `generation_ledger.jsonl`；禁止把 Markdown 贴图、文件名、prompt 路径文字、旧聊天视觉上下文或 `TEXT_ONLY` 当作正式参考输入；正式提示词执行 `POSITIVE_CREATIVE_DIRECTION`、`ONE_VISUAL_MEMORY_POINT`、`COPY_OCCURRENCE_RULE` 和 `EVIDENCE_BASED_OMISSION`；`4:5 portrait` 主图 prompt 必须 apply stable runner 1.1.0 Main 4:5 Image2 Ratio Prompt Rule；以 `production_plan.json` 为唯一槽位事实源；Premium A+ 只使用 static modules / carousel modules；如果 `carousel_assignment_status` 为 `DEFERRED_TO_LAYOUT_MATRIX`，先根据页面展示逻辑完成计划，再写回 `RESOLVED` 和精确 `carousel_modules`，禁止在解析前写 prompt。
 执行：调用 `amazon-image-production-runner` 并读取 `references/agentic_production_contract.md`；先矩阵、prompt、prompt QC；取消所有 smoke，把全部独立 MAIN/A+ slot 一次加入统一队列，固定 3 个薄生图子智能体持续补位；所有 raw 图完成后再并行派发产品结构、文案风格、尺寸技术 3 个专职 QC；只返工失败 slot。
 导出规则：image2 负责构图和内容；导出文件必须是目标精确像素。执行 `BOUNDED_RATIO_EXPORT`：原图宽高比与目标相差不超过 1% 时直接缩放到目标尺寸并记录 `dimension_corrections`，超过 1% 回到 image2 返工该 slot。不得裁切、补边、明显拉伸、拼接或手工排版。
 Worker 规则：图片 worker 只接收 task/slot、prompt、原生参考路径和唯一输出路径，只返回最小回执；非图片/QC worker 只有实际派发时才创建 packet/report。
@@ -486,7 +486,7 @@ The formal production controller must:
 
 1. Read the handoff/context files and `production_scope.json`.
 2. Read stable runner `references/layout_matrix_contract.md`, `references/product_exposure_role_check.md`, and `references/slot_manifest_contract.md`. Create one approved `production_plan.json`, binding the current `visual_preference_profile_sha256` and including module task, product role, product exposure level, product reference and angle, product appearance reason, repeat risk, prompt, expected copy, duration, and independence for every slot. Resolve any deferred Premium carousel assignment first.
-3. Run `derive_production_artifacts.py`; it publishes the matrix, prompts, task/registry scaffolding, and preflight spec. Change the plan and rederive instead of editing duplicates.
+3. Run `derive_production_artifacts.py --project-root <production-directory>` from the controller scripts, using the plan folder for all production CLI inputs. It publishes the matrix, prompts, task/registry scaffolding, and preflight spec. Change the plan and rederive instead of editing duplicates.
 4. MAIN and A+ `PROMPT_WORKER` tasks may run in parallel from the approved matrix. Fact, copy, visual-planning, and platform `QC_WORKER` reviews may also run in parallel, but the controller must publish one reconciled final prompt set.
 5. Apply `NO_SMOKE_GATES`: add all approved independent MAIN/A+ slots to `UNIFIED_READY_QUEUE` before the first formal image call.
 6. Freeze every prompt, native reference path, and unique `raw_generated/<canonical-name>` path before dispatch.
@@ -529,9 +529,9 @@ Worker/subagent rules:
 ### Main images
 
 - Ask for the actual number and whether `1:1`, `4:5`, or both are required.
-- Keep the first strict Amazon MAIN image clean and product-only unless the user explicitly requests another compliant test.
+- For each requested primary MAIN apply the target storefront rules in `../amazon-image-production-runner/references/upload_checks.md`. Label gallery-only work explicitly. Keep the first strict Amazon MAIN image clean and product-only unless the user explicitly requests another compliant test.
 - Recommended export minimums: `2000x2000` for `1:1`, `2000x2500` for `4:5`.
-- For `4:5` main prompts, carry the stable version `1.0.0` numeric canvas wording into the runner context and require raw-size/aspect QC after image2.
+- For `4:5` main prompts, carry the stable version `1.1.0` numeric canvas wording into the runner context and require raw-size/aspect QC after image2.
 - When both ratios are requested, use separate matrix rows/prompts unless the composition is demonstrably crop-safe.
 
 ### Basic A+

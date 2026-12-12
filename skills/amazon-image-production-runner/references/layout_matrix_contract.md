@@ -1,8 +1,24 @@
 # Layout Matrix Contract
 
-Version: `1.0.0`
+Version: `1.1.0`
 
 Use this file as the stable source of truth for `完整出图版式规划矩阵.md`.
+
+## Buyer evidence for new 1.1 runs
+
+Populate these fields directly on each `production_plan.json` slot before prompt writing. No additional questionnaire or file. Derive them from the brief using `../../amazon-ai-design-workflow-orchestrator/references/buyer_evidence.md`. An older run retains its original contract. Do not backfill guessed decisions.
+
+| Field | What belongs here |
+| --- | --- |
+| `buyer_question` | The decision or doubt this specific image addresses |
+| `buyer_result` | What the customer can conclude, including any material limit |
+| `proof_method` | The visible evidence, reading order and why this image belongs here |
+| `evidence_sources` | Nonempty list of precise product source references, e.g. file + page, photo + view or confirmed decision + date. For a claim-free slot cite its approved purpose. Keep these internal. |
+| `mobile_readability` | What should be legible at narrow width and what to move into native text |
+| `image_role` | On MAIN only, `primary` for a listing cover or `gallery` for other images. A gallery-only set can start with `gallery`. Primary images have no overlaid copy. |
+| `alt_text` | For each A+ image, a short description of the visible image in the target language |
+
+For every slot, `image_embedded_copy` is an array of approved strings, empty for no overlay. Use `native_headline` and `native_body` for any text outside the raster. Keep all evidence locations, internal reasoning, labels and alt text out of the image. Never use a placeholder to close a missing-evidence gap. Compare sources with the current variant during visual QC. Machine validation checks structure, not truth.
 
 ## Required Row Fields
 
@@ -23,10 +39,10 @@ Each requested image gets one row. Include:
 - Product view/angle.
 - Scene/background.
 - Primary selling point.
-- Category design task, buyer result, and proof method.
+- Buyer question, buyer result, proof method and evidence sources.
 - Best scene.
 - Text hierarchy.
-- `image_embedded_copy`: exact copy that should be rasterized into the image, or `none`.
+- `image_embedded_copy`: exact copy that should be rasterized into the image, or `[]`.
 - `native_headline` and `native_body`: Amazon-native text outside the image.
 - `alt_text`: concise accessibility text grounded in visible/confirmed facts.
 - `mobile_readability`: hierarchy, minimum practical text scale, and safe-content notes.

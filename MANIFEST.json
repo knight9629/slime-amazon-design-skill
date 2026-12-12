@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
-  "workflow_version": "1.0.0",
+  "version": "1.1.0",
+  "workflow_version": "1.1.0",
   "package": "complete",
   "skills": [
     "amazon-ai-design-workflow-orchestrator",
@@ -13,15 +13,15 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "b626c4efda7bcc4035670ad1e6d44bed3fbc879535446f77c53d4a2cfdc9d0c9"
+      "sha256": "69326983d22de82ee3a0ee67b23d871f0a5c7589992d586422e2216dd5963571"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "sha256": "78963ec19c749d4fdd93b800913f4b4a46421b548f7c2f49436dd44cd265f663"
+      "sha256": "0a0c6a80227ba7b942c9605def8a84e71f32e5139c01d59c9d7f2269ed1d8d74"
     },
     {
       "path": "install.py",
-      "sha256": "6d3de2d18383569fb7a7f305b2f5a9ce09a315d50c8fde17a8496b1026bf1724"
+      "sha256": "5bfb09c5845964936e378f3adfa6f95c5ea26d368951f71c4fb72396a83d3f32"
     },
     {
       "path": "requirements.txt",
@@ -29,11 +29,11 @@
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/SKILL.md",
-      "sha256": "3c960241d4d61cea1e5b0a4617070581e1bf25a66ba42a07c73f4e50263c9386"
+      "sha256": "b45c6f47cb57e534563102969673062df289e2b093814f06fa4b391fb553e52e"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/agents/openai.yaml",
-      "sha256": "36bc9d01eddc5bda69431d0f9b30ab000c22ddc894c6153e7ec2ad7077b34c38"
+      "sha256": "71211ae8f0d1c0089a7aaccf2c5dd0e8837f2d5a830376ec4681f37fb8e4330b"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/assets/visual-reference-rater.template.html",
@@ -41,23 +41,23 @@
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/references/agentic_workflow_contract.md",
-      "sha256": "388138d01d2bbeb2a47944a0b308024013e5a42a42da81e1cbfc598e981f6e61"
+      "sha256": "767317eb57fa7996c570ecd72bc3bff4b771f249eaeaf1e0ff0c43e001c03fbe"
     },
     {
-      "path": "skills/amazon-ai-design-workflow-orchestrator/references/category_design_playbooks.md",
-      "sha256": "a0847d38c0a2449a847aacf5043c6f72ee9d1159feb36462dbb36dfb3e2797f0"
+      "path": "skills/amazon-ai-design-workflow-orchestrator/references/buyer_evidence.md",
+      "sha256": "11cd0153b28d8dea9959a7048cb84f902c970337d1d97c37471e34c4c16d3d64"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/references/production_scope_contract.md",
-      "sha256": "1076b6e397338fb3947c3ff120b6590a1b66d99ba97edd0a54169e0cef43e17b"
+      "sha256": "12b7c508d3cbbb140456a878933e2f8cac0e3294df4313e70a7f18543a724ab2"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/references/reference_discovery.md",
-      "sha256": "3619d947c21040e742c42c8339c0276a042441285eab5aeb65f6fa251fd2cff1"
+      "sha256": "b9e4fb0845042f984e186ec1f264750e4228dc555fb530e6ea0ad42d5660fcab"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/references/reference_strategy_contract.md",
-      "sha256": "b7999ff223e7d8846773a0194c2b90eefd0d464b89d3551808283725f609c263"
+      "sha256": "0b3ab522ca68fa0d8f2363c45c0516dffee2f35b4a0735e6bbd5323943d0ab96"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/adaptive_scheduler.py",
@@ -65,7 +65,7 @@
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/bootstrap_run.py",
-      "sha256": "521dcc3ce665758dd6db72c0c71c2e864a3ae04f2f0f0e6686fba83588603860"
+      "sha256": "1722681f049aa2a0214fcef600cbae4c658f0e32ec47eee6f41c91470a307564"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/build_visual_reference_rater.py",
@@ -77,11 +77,11 @@
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/derive_production_artifacts.py",
-      "sha256": "0f17b224f93c8f80dc456b035bea33caa047a1231683d96f27b40bd820e1f063"
+      "sha256": "043c8ca2d3b79e495aa81be1714cc222c86dee54ec469febf75438c63feaabe6"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/design_workflow_state.py",
-      "sha256": "437a8e25ac6955cd7caf5f1a71ad97434c04fbb3bbce2cea5be7e600b7848ffb"
+      "sha256": "3ab51728c29fb0b19d802b58d2d6c781677b88e72a427891d8b338c47248ac53"
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/generation_ledger.py",
@@ -89,11 +89,11 @@
     },
     {
       "path": "skills/amazon-ai-design-workflow-orchestrator/scripts/reference_discovery.py",
-      "sha256": "34ff953f65adcdae4750f3c0d5fa5ae96be55e5d59ec06dc72fe30eeb766f5f5"
+      "sha256": "2f4fe0933ae92601624e423ae9cfef825578dccdc8f6d57a8b966bed7d0c83aa"
     },
     {
       "path": "skills/amazon-competitor-creative-research/SKILL.md",
-      "sha256": "fe08a670513a18f50b7fb7d8170eb0aa295b08b555d789a73747f3c283a8adb4"
+      "sha256": "72f2710cd61533dd7d0d2f84896074150cf24cf3dc5f8bb973841fc5deb6d311"
     },
     {
       "path": "skills/amazon-competitor-creative-research/agents/openai.yaml",
@@ -101,7 +101,7 @@
     },
     {
       "path": "skills/amazon-creative-style-sampler/SKILL.md",
-      "sha256": "42a3e7fb1ee2c9e28321cee2fccdd0a62d5851d92baff0a3a70bb3ee7da41e99"
+      "sha256": "9538b9d0f06bd6e1a13a2ca55813cafc38019d6b7a2d8b21abf9720c944f103c"
     },
     {
       "path": "skills/amazon-creative-style-sampler/agents/openai.yaml",
@@ -109,39 +109,43 @@
     },
     {
       "path": "skills/amazon-image-production-runner/SKILL.md",
-      "sha256": "c7524117f1b8ca9675562997b0ab1a41e3c8b2d4612419533ade1c08d54f18c5"
+      "sha256": "04ec1c9a3cec7beabb5fcbbe8622fc714345decae2e1fd32b07c8e7d7f19cda3"
     },
     {
       "path": "skills/amazon-image-production-runner/agents/openai.yaml",
-      "sha256": "76fab00bb3082be7a8aab4d1b368acea1cdfd5925181819dabea8fe33c6e7627"
+      "sha256": "d9d642d928cd452ef45ad4a0d26a49b1fcc39ff17b8c45bb3a6e5f6e26520df7"
     },
     {
       "path": "skills/amazon-image-production-runner/references/agentic_production_contract.md",
-      "sha256": "fd2f0a0d8a057f85e26041d5d3d2e633e17bae81c0ad9e511f1d0996c87c17a4"
+      "sha256": "081db2419b1652b2cce582670b22eb91ef70f4188e026bb48d79533650b5184c"
     },
     {
       "path": "skills/amazon-image-production-runner/references/layout_matrix_contract.md",
-      "sha256": "bb11747e0d4589d54ad376661addf6c8427f1f753fa533fdd73fea519f48b39c"
+      "sha256": "b7e26034739e82587ac3fdeb22c5e8ee3fb1f994a1f1ae26554dbb0e7fec7718"
     },
     {
       "path": "skills/amazon-image-production-runner/references/product_exposure_role_check.md",
-      "sha256": "210b0df8f260157b95769d0f153d92707ec7183c297052b48b5633ccd60d1280"
+      "sha256": "634ae50986716f76ad5eb62cd2b626131db470a93f4ae02f34c46e2de9eba41b"
     },
     {
       "path": "skills/amazon-image-production-runner/references/slot_manifest_contract.md",
-      "sha256": "7979b528087e71741d36b761308ca9bb0bdf042a978b116c7a2344318f81445a"
+      "sha256": "8fc66de4b3826930f7db7faafc657af7ebf661e2d1cc3e4847f48889dbc1becf"
+    },
+    {
+      "path": "skills/amazon-image-production-runner/references/upload_checks.md",
+      "sha256": "88b0f8d9e0300dd5132534255b7c1189de8ead60ca6c47acb537064fc111b184"
     },
     {
       "path": "skills/amazon-image-production-runner/scripts/postprocess_images.py",
-      "sha256": "b750fc1d946eb6aa8d6b558439068a18b94903325915515f3d1be34615b85046"
+      "sha256": "8250b2582986db48b16f58f4fbc71b8cd5f65025905a493365f1e412116b912e"
     },
     {
       "path": "skills/amazon-image-production-runner/scripts/preflight_qc.py",
-      "sha256": "997f6dd23b5233d18ee8b98f5e91be44a37ab0ea8e98f2cc351864ca08cbf866"
+      "sha256": "f41a43a172bac88580ec55532d3ad2fafb97a25936ea4e825216ae0a94cc3be0"
     },
     {
       "path": "skills/amazon-product-selling-point-brief/SKILL.md",
-      "sha256": "f4bbb2ccaff0fbd389176f3ade154ba850be09a73995364bfb656dde92f2796a"
+      "sha256": "beaf38aaac8330204b6ba87c748ecbcb0584f6adb3bb7ada1b821412fbb8fcb0"
     },
     {
       "path": "skills/amazon-product-selling-point-brief/agents/openai.yaml",
@@ -149,7 +153,7 @@
     },
     {
       "path": "skills/product-reference-composer/SKILL.md",
-      "sha256": "c3a87ba8aa028e119b2551dad7d2d189ff6e01265985a01f230bffc73f7f865a"
+      "sha256": "acea962ecca2d5b6e3eab76f96422775b6c8950dcb82b6c3c8f2a7cc23f8ee7f"
     },
     {
       "path": "skills/product-reference-composer/agents/openai.yaml",

@@ -13,7 +13,9 @@ Analyze structure, priority, and buyer logic. Do not copy competitor images, lay
 
 ## Inputs
 
-Default required input for the Amazon AI design workflow:
+Use current competitor material when available. With sparse or no direct peers, record which sources were inspected, the gap and any transferable visual observations separately in the existing brief. Never simulate comparisons, review evidence or coverage. Continue with product evidence when direct competitors are unavailable.
+
+Possible inputs
 
 - Folders or zip files containing competitor main images, secondary images, and A+ screenshots.
 
@@ -43,14 +45,14 @@ If the user provides local files, work from those files and state the analysis i
      - `noise`: vague or low-value expression.
 
 4. Summarize display logic.
-   - Main image logic: what needs to appear in the first 1-3 images.
+   - Map each image to the question it may answer, visible evidence, likely misreading, and what would need proof for our offer. Separate observed choices from inferred intent.
    - A+ logic: module order and narrative flow.
    - Identify which ideas are category conventions and which are real differentiators.
 
 5. Produce a handoff document.
    - Write for the next step: self-product selling-point brief.
-   - Include a bottom section named `自家产品信息待填写` with the exact product data the user must fill before using any competitor-inspired claim.
-   - Make that section dynamic for the current product category and competitor claim map. Do not use the same fixed questionnaire for appliances, apparel, furniture, beauty, electronics, tools, and outdoor products.
+   - Include a bottom section named `自家产品信息待填写`. Reuse confirmed product details and surface only unresolved questions that change the design or the claims. Do not ask the user to fill a complete form.
+
    - Do not create a separate questionnaire/table file unless the user explicitly asks for a separate file.
    - Do not proceed into style recommendation or image generation unless the user explicitly asks.
 
@@ -74,58 +76,16 @@ Use this structure by default:
 | 优先级 | 卖点主题 | 竞品常见表达 | 买家真实关心点 | 适合展示位置 | 使用前必须确认 |
 |---|---|---|---|---|---|
 
-## 主图内容展示逻辑
-1. 
-2. 
-3. 
-
-## A+ 页面内容逻辑
-1. 
-2. 
-3. 
+## 主图内容展示逻辑与 A+ 页面内容逻辑
+| 来源和图位 | 观察到的表达 | 推测要回答的问题 | 可见证据 | 误读风险 | 对本品的启示 |
+|---|---|---|---|---|---|
 
 ## 自家产品信息待填写
-> The user should fill this section directly in this same document. The next step generates `我的产品信息与卖点优先级文档.md` by combining the competitor logic above with the filled self-product facts here.
-> Unknown items should be marked `不确定` or `暂无证据`; unsupported features should be marked `没有`.
-> Customize the questions to the product category and competitor risk map. Keep only fields that affect claims, visual modules, compliance, scale, package/accessory display, or buyer proof.
+按实际资料先填已知项。无真实缺口时写明无需补充。未知不能写成没有。
 
-### 1. 产品基础信息
-- 品牌/型号：
-- 颜色：
-- 关键尺寸/重量/材质等当前类目必须确认的信息：
-- 核心使用场景：
-- 目标人群：
+| 影响哪项决定 | 已知事实和来源 | 需要补充的证据 | 证据缺失时如何处理 |
+|---|---|---|---|
 
-### 2. 当前类目关键功能与参数
-- Primary functional claims:
-- Parameter claims with evidence:
-- Category-critical parameters:
-- Supported modes, controls, compatibility, or usage constraints:
-
-### 3. User Value And Scene Fit
-- Strongest buyer-facing advantage:
-- Secondary selling point 1:
-- Secondary selling point 2:
-- Secondary selling point 3:
-- Best scenes to show:
-- Scenes that must not be implied:
-
-### 4. Structure, Accessories, And Proof
-- Visible structure details that must stay accurate:
-- Included accessories:
-- Package contents:
-- Certificates, badges, platform logos, or authorization claims:
-- Proof materials available:
-
-### 5. 由竞品启发但必须确认的高风险点
-- 按当前产品列出：例如电器的电池/噪音/档位/安全认证，家具的承重/安装/材料，服饰的尺码/面料/洗护，美容个护的成分/防水/认证，电子设备的端口/兼容/授权等。
-
-### 6. 禁止或谨慎表达
-- 不能写的功能：
-- 不确定的参数：
-- 不想夸大的卖点：
-- 不能出现的配件：
-- 不能使用的认证、logo 或平台标识：
 ```
 
 ## Rules

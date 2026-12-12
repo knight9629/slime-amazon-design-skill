@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -37,8 +39,87 @@ def image_dimensions(path: Path) -> tuple[int, int]:
         return int(image.width), int(image.height)
 
 
-def normalize_text(value: str) -> str:
-    return "".join(re.findall(r"[\w\u4e00-\u9fff]+", value.casefold()))
+def copy_tokens(value: str) -> tuple[str, ...]:
+    """Accept line breaks and unit spacing without merging digits or erasing decimals."""
+    text = unicodedata.normalize("NFKC", value).replace("−", "-").replace("⁄", "/")
+    # Keep signs, decimal/thousands separators, ranges, fractions and unit case.
+    tokens = re.findall(r"[+-]?(?:\d+(?:[.,:/]\d+)*|\.\d+)|[^\W\d_]+|[%°×±+<>≤≥$€£¥/]", text)
+    return tuple(t if i and (tokens[i-1][-1].isdigit() or tokens[i-1] == "°")
+                 else t.casefold() for i, t in enumerate(tokens))
+
+
+def copy_mismatches(expected: list[str], captured: str) -> tuple[list[str], list[str]]:
+    actual = copy_tokens(captured)
+    required = Counter(copy_tokens(line) for line in expected)
+    missing, repeated = [], []
+    for line in dict.fromkeys(expected):
+        needle = copy_tokens(line)
+        hits = sum(actual[i:i+len(needle)] == needle for i in range(len(actual) - len(needle) + 1))
+        if not needle or hits < required[needle]:
+            missing.append(line)
+        elif hits > required[needle]:
+            repeated.append(line)
+    return missing, repeated
+
+
+def is_primary(slot: dict[str, Any]) -> bool:
+    if str(slot.get("group", "")).upper() != "MAIN":
+        return False
+    if slot.get("image_role"):
+        return slot["image_role"] == "primary"
+    # Legacy plans used conventional IDs or a hero task, including portrait sets.
+    return (slot.get("slot_id") in {"M01", "MP01", "P01"}
+            or str(slot.get("product_role", "")).casefold() in {"hero", "primary"})
+
+
+def visual_screen(image: Any, primary: bool) -> tuple[Any, dict[str, Any]]:
+    """Flag risks, never certify compliance from pixel geometry alone."""
+    from PIL import Image, ImageChops, ImageOps
+
+    rgb = ImageOps.exif_transpose(image).convert("RGB")
+    width, height = rgb.size
+    metrics: dict[str, Any] = {}
+    if primary:
+        edges = [rgb.crop(box) for box in [(0, 0, width, 1), (0, height-1, width, height),
+                                           (0, 0, 1, height), (width-1, 0, width, height)]]
+        white = sum(n for edge in edges for n, color in edge.getcolors(max(edge.size))
+                    if color == (255, 255, 255))
+        ratio = white / (2 * (width + height))
+        # Exclude a small amount of near-white noise from the foreground estimate.
+        darkest = ImageChops.darker(ImageChops.darker(rgb.getchannel(0), rgb.getchannel(1)),
+                                    rgb.getchannel(2))
+        bounds = darkest.point(lambda value: 255 if value < 245 else 0).getbbox()
+        span = max((bounds[2]-bounds[0])/width, (bounds[3]-bounds[1])/height) if bounds else None
+        flags = []
+        if ratio < 1:
+            flags.append("background_not_pure_white_at_edges")
+        if span is None:
+            flags.append("foreground_uncertain")
+        elif span < 0.85:
+            flags.append("small_subject_estimate")
+        if bounds and (0 in bounds[:2] or bounds[2] == width or bounds[3] == height):
+            flags.append("foreground_touches_edge")
+        if "A" in image.getbands() or "transparency" in image.info:
+            flags.append("check_transparency")
+        metrics["primary_screen"] = {
+            "background_white_edge_ratio": round(ratio, 4),
+            "span_ratio": round(span, 4) if span is not None else None,
+            "flags": flags,
+        }
+    rgb.thumbnail((390, max(1, round(390 * height / width))), Image.Resampling.LANCZOS)
+    return rgb, metrics
+
+
+def prepare_preview(root: Path, source: Path, index: int, primary: bool) -> dict[str, Any]:
+    from PIL import Image
+
+    with Image.open(source) as opened:
+        preview, result = visual_screen(opened, primary)
+    dest = resolve_project_path(root, f"preview/mobile/slot_{index:03d}.png")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    preview.save(dest, "PNG")
+    result["mobile_preview"] = dest.relative_to(root).as_posix()
+    return result
 
 
 def aspect_error_pct(actual: tuple[int, int], target: tuple[int, int]) -> float:
@@ -124,7 +205,13 @@ def run_preflight(
 
     command = shutil.which("tesseract") if ocr_command is None else ocr_command
     needs_visual_qc = False
-    for slot in slots:
+    if not isinstance(slots, list) or not slots:
+        errors.append("preflight requires a non-empty slot list")
+        slots = []
+    for index, slot in enumerate(slots, 1):
+        if not isinstance(slot, dict):
+            errors.append(f"slots[{index-1}] must be an object")
+            continue
         slot_id = str(slot.get("slot_id", ""))
         output_value = str(slot.get("output_path", ""))
         inspection_value = str(slot.get("raw_output_path", output_value))
@@ -216,7 +303,30 @@ def run_preflight(
                     f"{slot_id}: BOUNDED_RATIO_EXPORT correction exceeds {MAX_ASPECT_CORRECTION_PCT:g}%"
                 )
 
-        expected_copy = [str(item) for item in slot.get("image_embedded_copy", []) if str(item).strip()]
+        primary = is_primary(slot)
+        try:
+            result.update(prepare_preview(root, output, index, primary))
+        except ImportError:
+            result["preview_warning"] = "Pillow unavailable, review original at mobile width"
+            result["requires_visual_qc"] = needs_visual_qc = True
+        except (OSError, ValueError) as exc:
+            slot_errors.append(f"cannot prepare mobile preview: {exc}")
+            errors.append(f"{slot_id}: mobile preview failed")
+        if primary:
+            # A passing edge sample cannot rule out watermarks, wrong quantity or shadows.
+            result["requires_visual_qc"] = needs_visual_qc = True
+
+        expected_copy = slot.get("image_embedded_copy", slot.get("expected_copy", []))
+        if not isinstance(expected_copy, list) or any(
+            not isinstance(item, str) or not item.strip() for item in expected_copy
+        ):
+            slot_errors.append("invalid image_embedded_copy")
+            errors.append(f"{slot_id}: invalid image_embedded_copy")
+            expected_copy = []
+        if slot.get("image_role") == "primary" and expected_copy:
+            slot_errors.append("primary image must not contain overlaid copy")
+            errors.append(f"{slot_id}: unexpected primary copy")
+
         if expected_copy:
             if not command:
                 result["ocr_status"] = "OCR_UNAVAILABLE"
@@ -230,16 +340,12 @@ def run_preflight(
                     result["ocr_detail"] = captured
                     needs_visual_qc = True
                 else:
-                    normalized_capture = normalize_text(captured)
-                    missing_copy = [
-                        item
-                        for item in expected_copy
-                        if normalize_text(item) not in normalized_capture
-                    ]
-                    if missing_copy:
+                    missing_copy, repeated_copy = copy_mismatches(expected_copy, captured)
+                    if missing_copy or repeated_copy:
+                        result["repeated_copy"] = repeated_copy
                         result["ocr_status"] = "FAIL"
                         result["missing_copy"] = missing_copy
-                        slot_errors.append("OCR did not find all expected copy")
+                        slot_errors.append("OCR copy is missing, changed or repeated")
                         errors.append(f"{slot_id}: OCR copy mismatch")
                     else:
                         result["ocr_status"] = "PASS"

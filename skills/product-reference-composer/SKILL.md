@@ -9,11 +9,11 @@ Skill version: `0.6.2-compatible`
 
 ## Image model default
 
-`LATEST_IMAGE_MODEL`: apply the `imagegen` model policy before reference generation or correction. Resolve the newest stable model from current official image-generation documentation; as checked on `2026-10-15`, prefer `gpt-image-2.5-sunburst` for product fidelity and precise edits. `image2` below is a compatibility route name, not a pinned model version. Select the model only through a supported execution parameter; prompt text cannot switch it. If the route cannot select or verify the required latest model, report `blocked: model_selection_unavailable` before generation, actual model `unknown`, and verification `unverified`. Do not silently use an older model or switch to a paid API. Pass the resolved target and verified execution route to any fresh image worker as separate execution instructions. Preserve source-photo truth, visual-input provenance and all existing QC gates.
+`LATEST_IMAGE_MODEL` — Prefer the newest stable model available through the authorized route. For ordinary requests use the built-in tool with real reference inputs. If the runtime does not expose a version, record `unknown` / `unverified` and continue without a version claim. `image2` remains a compatibility identifier. For a required specific or verifiably latest model, check current first-party documentation and execution controls before dispatch. If that requirement cannot be met, stop with `blocked: model_selection_unavailable`. Never select a backend by prompt or switch to a paid route without explicit permission. Inherit stricter user requirements and all visual-input, scope and QC rules.
 
-## Integration with the 1.0 full workflow
+## Integration with the 1.1 full workflow
 
-When invoked by `amazon-ai-design-workflow-orchestrator` 1.0, its current-product
+When invoked by `amazon-ai-design-workflow-orchestrator` 1.1, its current-product
 scope and reference contract take precedence over the standalone defaults below.
 Generate the minimum useful set of at least three references (main, angle,
 structure) under `REFERENCE_THREE_WAY_PARALLEL`; do not generate one per source
@@ -44,7 +44,7 @@ White-background reference images are working references, not the only truth sou
 
 Image2 product-reference input rule:
 
-- Per-photo white-background references must use the resolved latest model through the supported image-generation route, with the actual real product photo available to that generation.
+- Per-photo white-background references must use the authorized model through the supported image-generation route, with the actual real product photo available to that generation.
 - Preferred route: pass the source photo into the same image2 generation/edit call as the image-to-image base, edit target, uploaded asset, mask target, or equivalent image input. Mark provenance as `DIRECT_IMAGE_INPUT`.
 - Fallback route when the current Codex image2 tool has no explicit image-input parameter: use the visual-context relay. Mark provenance as `VISUAL_CONTEXT_RELAY` only if the exact source photo is opened with `view_image` immediately before the image2 call, the prompt explicitly refers to the current `view_image` visual context, and the generated result passes the smoke test and reference QC below.
 - A prompt that merely mentions a source filename, writes a local path in the prompt, displays a Markdown image in chat, describes the source photo from memory, uses only `01_product_truth.md`, or relies on a contact sheet alone does not count as using the real photo. Mark that attempt as `TEXT_ONLY` and reject it for downstream product-shape use.
@@ -339,7 +339,7 @@ Edit the provided product photo into a clean white-background reference image.
 
 Image2 route:
 - Provider: image2 (compatibility route, not the model version).
-- Target model: <resolved latest model; select via supported execution control, not this prompt>.
+- Target model: <record the authorized route outside this prompt>.
 - Actual model / verification: <returned model or unknown> / <selected, verified, or unverified>.
 - Route: <DIRECT_IMAGE_INPUT / VISUAL_CONTEXT_RELAY>.
 - DIRECT_IMAGE_INPUT: use this exact source photo as the image-to-image/edit target: <source photo path or uploaded asset id>.
@@ -397,7 +397,7 @@ Use only after the user reports specific defects:
 
 ```text
 Provider: image2 (compatibility route, not the model version).
-Target model: <resolved latest model; select via supported execution control, not this prompt>.
+Target model: <record the authorized route outside this prompt>.
 Actual model / verification: <returned model or unknown> / <selected, verified, or unverified>.
 Route: <DIRECT_IMAGE_INPUT / VISUAL_CONTEXT_RELAY>.
 

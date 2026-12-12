@@ -1,9 +1,9 @@
 # Purpose-based Reference Discovery
 
-Version: `1.0.0`
+Version: `1.1.0`
 Rater contract: `2`
 
-This is the stable source of truth for finding design references, collecting simple preferences, refreshing an unsuitable batch and building a curated library. It replaces the v1 fixed-source/full-project-module-card preference workflow for new 1.0.0 runs. Existing v1 projects retain their legacy validation boundary.
+This is the stable source of truth for finding design references, collecting simple preferences, refreshing an unsuitable batch and building a curated library. It replaces the v1 fixed-source/full-project-module-card preference workflow for new 1.1.0 runs. Existing v1 projects retain their legacy validation boundary.
 
 ## User interaction
 
@@ -18,7 +18,7 @@ The default interface lets the user choose **喜欢 / 一般 / 不喜欢**, then
 
 1. Read the current product facts and intended deliverables. Write a few short search needs for visual and layout separately; do not turn this into another user questionnaire.
 2. Search the curated library first for applicable-purpose matches. Add new candidates to cover gaps and explore fresh approaches. If the library is empty, proceed with new research immediately.
-3. Search by what the design must communicate: product material/finish, portability, charging context, headline hierarchy, dimension information, parameter grouping, setup steps or another current need. Combine product-category and adjacent-category terms; do not search only the product name.
+3. Search by what the design must communicate: product material/finish, scale, interaction context, headline hierarchy, dimension information, parameter grouping, setup steps or another current need. Combine product-category and adjacent-category terms; do not search only the product name.
 4. Follow suitable original projects to their authors, studios and related work. ZCOOL, 致设计, 数英, Behance, Fonts In Use, Ads of the World, 古田路9号, WBDS, brand sites and studio portfolios are useful entry points; there is no mandatory site list, source percentage or tier quota.
 5. Inspect the actual image before including it. Check that the claimed purpose is visibly supported, the image is readable, and the original project can be traced. Deduplicate by image hash/project and avoid a batch of nearly identical treatments. Machine checks confirm files/hashes; AI still must inspect image content and must not claim that metadata validation proves design quality.
 6. Present a compact varied batch, normally about 6-10 candidates when useful, within the 1-12 candidate limit; this is a presentation guide, not a minimum gate or quota. Stop with fewer strong options if they cover the requested purposes. Never fill a numerical quota with weak work.
@@ -199,7 +199,7 @@ No-positive-anchor, different visual/layout winners or a mixed `1/-1` card creat
 
 ## Curated library
 
-Default library root: `~/.codex/reference-libraries/amazon-design`.
+Use `$CODEX_HOME/reference-libraries/amazon-design` or `~/.codex/reference-libraries/amazon-design` when CODEX_HOME is unset. An empty library starts with fresh research.
 
 ```bash
 python3 '<orchestrator-dir>/scripts/reference_discovery.py' favorites-add \
@@ -213,7 +213,7 @@ python3 '<orchestrator-dir>/scripts/reference_discovery.py' favorites-find \
   --project-root '<project-root>'
 ```
 
-- Add only reference evidence the user explicitly rated `1`, for that corresponding purpose. The user-approved stable workflow authorizes this operational library update; it does not authorize editing long-term Codex memory or unrelated skills.
+- Add only reference evidence the user explicitly rated `1`, for that corresponding purpose. Only write shared favorites when the user has enabled that reuse. Otherwise keep selections project-local. Never update long-term Codex memory or unrelated skills.
 - Record source/project URL, purpose, search tags, image hashes and rating provenance. Save reusable reference images within the library; runtime assets are not committed to the skill repository.
 - Do not store current-product facts, specifications, account data, user-private product photos or unsupported taste guesses in this reference library.
 - Do not bootstrap the library from old project folders, chat memory or files called “liked” without a verifiable explicit rating. Freshly retrieving an old asset does not retroactively approve it.
@@ -224,4 +224,4 @@ python3 '<orchestrator-dir>/scripts/reference_discovery.py' favorites-find \
 
 The `visual_preference_profile.json` hash remains mandatory in `STYLE_SAMPLES` ledger records and `production_plan.json`. A profile change invalidates stale samples/plans. Product truth, exact references, prompt provenance, thin-worker concurrency and full-set QC remain in force.
 
-Stable `1.0.0` retains the reference discovery and interaction introduced in stable `0.7.0` from the user-approved `0.7.0-beta.3` release. Synthetic tests verify contracts and state transitions; they do not prove improved reference quality or image sharpness. The separate beta entry remains available for explicitly requested legacy beta runs.
+Stable `1.1.0` retains the reference discovery and interaction introduced in stable `0.7.0` from the user-approved `0.7.0-beta.3` release. Synthetic tests verify contracts and state transitions; they do not prove improved reference quality or image sharpness. The separate beta entry remains available for explicitly requested legacy beta runs.

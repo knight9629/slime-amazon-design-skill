@@ -7,9 +7,9 @@ description: "创意风格小样 / $amazon-creative-style-sampler / amazon-creat
 
 Skill version: `0.6.2-compatible`
 
-## Integration with the 1.0 full workflow
+## Integration with the 1.1 full workflow
 
-When `amazon-ai-design-workflow-orchestrator` 1.0 requests recommendation mode,
+When `amazon-ai-design-workflow-orchestrator` 1.1 requests recommendation mode,
 produce the three written Style Specs only; do not start image generation.
 Inherit the current product's confirmed visual and layout preferences, liked
 references, rejected directions, facts, detail locks, and production scope.
@@ -27,23 +27,23 @@ the standalone modes and older handoff format below remain compatibility paths.
 
 Reduce image-generation cost by separating style selection from full production.
 
-Before branches, recommend three styles dynamically from the current product shape, product selling points, and competitor creative patterns. In each branch, generate only the minimum required sample set first. Do not default to fixed style names.
+Before branches, recommend three styles dynamically from verified product features, buyer questions and available visual references. In each branch, generate only the minimum required sample set first. Do not default to fixed style names.
 
-Use this skill for Amazon style recommendation and branch samples, not for ordinary one-off AI image generation. Ordinary AI image requests default to one final image with the latest verified supported image model unless the user asks for Amazon style exploration, branch samples, or full main-image/A+ production.
+Use this skill for Amazon style recommendation and branch samples, not for ordinary one-off AI image generation. Ordinary AI image requests default to one final image with the authorized built-in route unless the user asks for Amazon style exploration, branch samples, or full main-image/A+ production.
 
-`LATEST_IMAGE_MODEL`: apply the `imagegen` model policy before generation. Resolve the newest stable model from current official image-generation documentation; as checked on `2026-10-15`, prefer `gpt-image-2.5-sunburst` for product fidelity and precise edits. `image2` below is a compatibility route name, not a pinned model version. A prompt cannot select the backend. If the available tool cannot select or verify the required latest model, report `blocked: model_selection_unavailable` before generation, with actual model `unknown` and verification `unverified`; do not claim an upgrade or silently switch to a paid API. Pass the resolved target and verified execution route to any fresh image worker as separate execution instructions, preserving the existing image packet. Existing product-reference and QC gates still apply.
+`LATEST_IMAGE_MODEL` — Prefer the newest stable model available through the authorized route. For ordinary requests use the built-in tool with real reference inputs. If the runtime does not expose a version, record `unknown` / `unverified` and continue without a version claim. `image2` remains a compatibility identifier. For a required specific or verifiably latest model, check current first-party documentation and execution controls before dispatch. If that requirement cannot be met, stop with `blocked: model_selection_unavailable`. Never select a backend by prompt or switch to a paid route without explicit permission. Inherit stricter user requirements and all visual-input, scope and QC rules.
 
 ## Inputs
 
-Prefer these three upstream artifacts:
+Use the available upstream artifacts for this product.
 
 - Standard white-background product reference image from `product-reference-composer`
 - Product local detail locks, such as `03_product_detail_locks.md` or `产品局部细节锁.md`
 - `我的产品信息与卖点优先级文档`
 - `product_facts_confirmation.md` or equivalent confirmed Product Facts Gate
-- `竞品卖点与展示逻辑整理.md`
+- `竞品卖点与展示逻辑整理.md` when available
 - `大牌设计案例与版式库.md` when available
-- The `类目设计思路匹配` / `Category Design Playbook Match` section from the product brief, when present
+- The `购买问题与画面证据` section of the current brief or equivalent approved product evidence. Follow `../amazon-ai-design-workflow-orchestrator/references/buyer_evidence.md` when deriving missing decisions.
 
 If the product brief is missing, use available product facts but state what is missing. If `product_facts_confirmation.md` is missing and critical product facts would affect claims, scene choice, scale, package/accessory display, or compliance, stop and ask for Product Facts Gate confirmation before recommending production styles or generating samples. If the user asks only for low-risk visual exploration, clearly label it as not ready for formal page design.
 
@@ -67,15 +67,15 @@ Trigger examples:
 Workflow:
 
 1. Read the product reference image visually.
-   - Product shape, color, material, stand, distinctive structure, ports, logo area, package/accessory visibility.
+   - Compare the real silhouette, colors, materials, identifying details, markings and visible contents with the confirmed offer.
    - Treat the composed white-background product reference image as the standard visual source for downstream image generation.
 
 2. Read product selling points.
    - Prioritize confirmed product facts and allowed claims.
    - Identify unsupported or risky claims that must not drive the style.
-   - Check the Product Facts Gate. Do not let a style depend on unconfirmed dimensions, weight, battery/runtime, modes, noise, compatibility, materials, included accessories, certifications, platform/logo authorization, or other category-critical facts.
+   - Check the Product Facts Gate. Exclude visual promises about unverified properties, scale, contents, uses or permissions.
 
-3. Read competitor design logic.
+3. Read competitor design logic when available. Otherwise, rely on product evidence.
    - Identify category norms and common visual directions.
    - Avoid direct replication of competitor layouts.
 
@@ -84,22 +84,20 @@ Workflow:
    - Do not copy exact brand layouts, logos, wording, hero compositions, or protected identity.
    - If missing and web access is allowed, recommend creating `大牌设计案例与版式库.md` before final style decisions.
 
-5. Read matched category design playbook guidance when present.
-   - Use it to choose category-appropriate image tasks, buyer results, proof methods, scenes, and human-presence rules.
-   - If the match confidence is `medium`, use only the specific borrowed tasks and keep the uncertainty visible.
-   - If there is no match or confidence is `low`, do not infer category playbook rules.
-   - Avoid rejected playbooks and their tropes. For example, do not use apparel self-appearance or social-attention logic for projectors, appliances, tools, or furniture.
+5. Choose the visual treatment from the most consequential buyer question with usable evidence.
+   - Describe the first thing the buyer should notice, the visible proof and the condition they must not miss. Identify the actual source. If a decorative idea obscures that proof, discard it.
+   - Compare A/B/C on a shared product, angle, claim, copy and canvas. Change a purposeful execution variable within the confirmed preferences. Explain how contrast, light, negative space or type hierarchy alters the reading path. Show the small-screen tradeoff and recommend the clearest solution.
 
 6. Run the human-use scene suitability gate.
    - Decide whether real user presence improves conversion, scale perception, operation clarity, or outcome proof.
    - Classify the product as `high`, `medium`, or `low` suitability for real-person scenes.
    - For `high` or `medium`, define the best person expression: face, side face, upper body, hands, product-in-use action, distance/scale scene, or before/after usage context.
    - Do not default to avoiding faces or hands. image2 can generate people directly; choose the human expression that best communicates the product.
-   - Reserve `no people` only for white-background hero shots, pure structure/detail diagrams, compliance-sensitive contexts, or explicit user restrictions.
+   - Omit people where they add no evidence or conflict with the selected treatment, user restrictions or applicable rules.
 
 7. Recommend exactly three styles.
    - Style names must be created for this product, not copied from a fixed list.
-   - Each style should have a different strategic role, such as mainstream conversion, product-structure differentiation, or lifestyle trust.
+   - Each style must explain a different way to make the same evidence easy to grasp. Vary the treatment without changing the proposition.
    - Include a reusable `Style Spec` for each style so branch samples inherit the same strategic intent instead of re-deriving it later.
    - Include layout variety seeds so full production has multiple composition options rather than one repeated structure.
    - Include the branch command the user can paste later.
@@ -141,8 +139,8 @@ Each recommended style must also include a reusable `Style Spec` with:
 
 - Strategic role
 - Primary selling point
-- Category design tasks to emphasize, or `none` when no category playbook matched
-- Buyer result and proof method inherited from the matched category playbook, when present
+- Buyer question, supported result, evidence location and proof method
+- First-glance focal point, reading path, small-screen tradeoff and comparison variable
 - Visual grammar
 - Scene boundary
 - Human-use scene suitability: `high`, `medium`, or `low`, with the reason.
@@ -223,9 +221,9 @@ Always include these constraints in sample prompts when relevant:
 - Pass that product reference through `DIRECT_IMAGE_INPUT`; use adjacent `view_image` relay only as fallback. Markdown display or prompt-only paths are not enough.
 - Preserve the actual product body, silhouette, proportions, logo area, materials, and distinctive structures (for example controls, ports, lens, stand, hinges).
 - Preserve locked local details from `03_product_detail_locks.md` or `产品局部细节锁.md`; do not simplify them into generic buttons, grilles, ports, logos, or accessories.
-- Apply category-specific physical/compliance constraints only when supported by current product truth, the matched playbook, or the confirmed brief; do not inherit another SKU's constraints.
-- Do not imply a power source, built-in battery, cordless use, or other capability unless confirmed.
-- Do not invent accessories, cables, handles, buttons, ports, or extra screens.
+- Apply category-specific physical/compliance constraints only when supported by current product truth, applicable platform rules, or the confirmed brief; do not inherit another SKU's constraints.
+- Show only supported uses, physical details and product states. Avoid implying an unverified capability through staging.
+- Do not add unverified features or included items.
 - Do not use real platform logos or authorization claims unless the product brief confirms they are allowed.
 - Put the needed copy, layout hierarchy, parameters, and icon/badge intent directly into the image-generation prompt by default.
 - Use image2 directly for text, icons, parameters, badges, and final composition by default.
@@ -309,7 +307,7 @@ When the user chooses a style and asks to continue:
   - Visual elements to preserve from the approved samples
   - Approved sample cues
   - Rejected sample cues, if the user provided any
-  - Matched category design playbook, confidence, category design tasks, buyer results, proof methods, and rejected playbook tropes to avoid
+  - Ranked buyer questions, verified answers, evidence locations, proof methods and excluded claims
   - Human-use scene suitability, recommended person expressions, and the slot tasks that materially benefit from people
   - Reusable mother-image candidates
   - Non-negotiable prompt constraints
@@ -319,7 +317,7 @@ When the user chooses a style and asks to continue:
 
 ## Rules
 
-- Do not use a fixed style list by default; styles must come from product shape, product facts, and competitor creative direction.
+- Base each option on the product, confirmed facts and buyer questions. Competitor references are optional.
 - Do not treat one successful sample composition as approved for every production image. Style samples validate style direction; full production still needs a layout matrix.
 - Run a lightweight product-fidelity and reference-input check before presenting samples; the user still chooses the style direction.
 - Keep sample generation low-cost by default.

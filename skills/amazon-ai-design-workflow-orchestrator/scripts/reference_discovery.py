@@ -20,7 +20,8 @@ AXES = ("visual", "layout")
 POOL = "visual_reference_pool.json"
 PENDING = "visual_reference_pool.pending.json"
 PROFILE = "visual_preference_profile.json"
-DEFAULT_LIBRARY = Path.home() / ".codex/reference-libraries/amazon-design"
+CODEX_HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+DEFAULT_LIBRARY = CODEX_HOME / "reference-libraries/amazon-design"
 
 
 def digest(path: Path) -> str:

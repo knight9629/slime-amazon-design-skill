@@ -57,7 +57,7 @@ OUT_OF_SCOPE_WHITE_REFERENCES = "out-of-scope white-background references"
 DIAGNOSTIC_FOUND_KEYS = {"quick sample artifacts", OUT_OF_SCOPE_WHITE_REFERENCES}
 
 STATE_VERSION = 14
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "1.1.0"
 VISUAL_PREFERENCE_REQUIRED_SINCE = (0, 6, 10)
 TIMING_TOLERANCE_MS = 2_000
 MAX_ELAPSED_MS = 7 * 24 * 60 * 60 * 1000
@@ -222,7 +222,7 @@ TRANSITION_TABLE = [
         "01_product_truth.md and 03_product_detail_locks.md exist",
         "COMPETITOR_RESEARCH",
     ),
-    ("COMPETITOR_RESEARCH", "Competitor display-logic brief exists", "PRODUCT_BRIEF"),
+    ("COMPETITOR_RESEARCH", "Competitor display-logic brief records findings or a coverage gap", "PRODUCT_BRIEF"),
     ("PRODUCT_BRIEF", "Self-product selling-point brief exists", "PRODUCT_FACTS_GATE"),
     ("PRODUCT_FACTS_GATE", "Product facts confirmation passes", "BIG_BRAND_RESEARCH"),
     (
@@ -1703,7 +1703,7 @@ def validate_visual_preference_bundle(
 ) -> dict[str, Any]:
     errors: list[str] = []
     pool_path, pool_data, pool_load_error = load_json_file(reference_pool_paths)
-    if workflow_version in {SKILL_VERSION, "0.7.0", "0.7.0-beta.3"} or (
+    if workflow_version in {SKILL_VERSION, "1.0.0", "0.7.0", "0.7.0-beta.3"} or (
         isinstance(pool_data, dict) and pool_data.get("version") == 2
     ):
         helper_path = Path(__file__).resolve().parent / "reference_discovery.py"
@@ -1727,7 +1727,7 @@ def validate_visual_preference_bundle(
                 "rated_sample_ids": [], "pairwise_required": False,
                 "pairwise_generation_allowed": False,
             }
-        if workflow_version in {SKILL_VERSION, "0.7.0", "0.7.0-beta.3"} and (
+        if workflow_version in {SKILL_VERSION, "1.0.0", "0.7.0", "0.7.0-beta.3"} and (
             not isinstance(pool_data, dict) or pool_data.get("version") != 2
         ):
             result["valid"] = False
@@ -2645,6 +2645,63 @@ def validate_style_sample_ledger(
     }
 
 
+def production_project_root(base: Path) -> Path:
+    """Locate project decisions for a documented <output>/full_production/<style> folder."""
+    base = base.resolve()
+    if base.parent.name == "full_production" and not (base / ACTIVE_RUN_FILE).exists():
+        for candidate in base.parents[2:]:
+            if (candidate / ACTIVE_RUN_FILE).is_file():
+                return candidate
+    return base
+
+
+def validate_buyer_evidence(root: Path, base: Path, plan: dict[str, Any]) -> list[str]:
+    """1.1+ slots carry their justification. Existing plans keep their original contract."""
+    active = load_active_run(root)
+    version = workflow_version_tuple(active.get("workflow_version"))
+    if version is None or version < (1, 1, 0):
+        return []
+    errors: list[str] = []
+    if active["run_identity"] != plan.get("run_identity"):
+        errors.append("production_plan.json run_identity does not match active_run.json")
+    if base.resolve() != root.resolve():
+        output = active.get("run_output_root_path")
+        if not output or base.resolve().parent != (output / "full_production").resolve():
+            errors.append("production_plan.json must belong to the active run output directory")
+
+    def meaningful(value: Any) -> bool:
+        return isinstance(value, str) and value.strip().casefold() not in {
+            "", "-", "—", "tbd", "todo", "unknown", "n/a", "none", "待补", "待定", "未知",
+        }
+
+    for i, slot in enumerate(plan.get("slots") or []):
+        if not isinstance(slot, dict):
+            continue
+        prefix = f"production_plan.json slots[{i}]"
+        fields = ["buyer_question", "buyer_result", "proof_method", "mobile_readability"]
+        group = str(slot.get("group", "")).upper()
+        copy = slot.get("image_embedded_copy")
+        if not isinstance(copy, list) or not all(isinstance(t, str) and t.strip() for t in copy):
+            errors.append(f"{prefix}.image_embedded_copy must be an array of nonempty strings or []")
+        if group == "MAIN":
+            role = slot.get("image_role")
+            if role not in ("primary", "gallery"):
+                errors.append(f"{prefix}.image_role must specify primary or gallery")
+            if role == "primary" and copy:
+                errors.append(f"{prefix}.image_embedded_copy must be [] on a primary image")
+        elif group in {"APLUS_BASIC", "APLUS_PREMIUM_DESKTOP", "APLUS_PREMIUM_MOBILE"}:
+            fields.append("alt_text")
+        else:
+            errors.append(f"{prefix}.group is invalid")
+        for field in fields:
+            if not meaningful(slot.get(field)):
+                errors.append(f"{prefix}.{field} needs a specific decision from the brief")
+        sources = slot.get("evidence_sources")
+        if not isinstance(sources, list) or not sources or not all(map(meaningful, sources)):
+            errors.append(f"{prefix}.evidence_sources must list the supporting source locations")
+    return errors
+
+
 def validate_scope_plan_counts(root: Path, slots: list[Any]) -> list[str]:
     """Keep dual-ratio scope quantities binding all the way through the canonical plan."""
     scope_path = root / "production_scope.json"
@@ -2690,6 +2747,7 @@ def validate_production_plan(
     selected_style: str,
     visual_preference_profile_path: Path | None = None,
     require_profile_binding: bool = False,
+    project_root: Path | None = None,
 ) -> dict[str, Any]:
     path, data, load_error = load_json_file(paths)
     errors: list[str] = []
@@ -2766,7 +2824,10 @@ def validate_production_plan(
         if not isinstance(slot.get("parallel_gain"), bool):
             errors.append(f"{prefix}.parallel_gain must be an explicit boolean")
     if path is not None:
-        errors.extend(validate_scope_plan_counts(path.parent, slots))
+        decisions = project_root or production_project_root(path.parent)
+        errors.extend(validate_scope_plan_counts(decisions, slots))
+        if slots:
+            errors.extend(validate_buyer_evidence(decisions, path.parent, data))
     return {"valid": not errors, "path": path, "errors": errors, "data": data}
 
 
@@ -2832,6 +2893,10 @@ def validate_preflight(
         ocr_status = str(slot.get("ocr_status", "")).upper()
         if ocr_status not in {"NOT_REQUIRED", "PASS", "OCR_UNAVAILABLE", "OCR_ERROR"}:
             errors.append(f"{prefix}.ocr_status is invalid or failed")
+        if "primary_screen" in slot or slot.get("preview_warning"):
+            needs_visual_qc = True
+            if slot.get("requires_visual_qc") is not True:
+                errors.append(f"{prefix} primary/preview review cannot be skipped")
         if ocr_status in {"OCR_UNAVAILABLE", "OCR_ERROR"}:
             needs_visual_qc = True
             if slot.get("requires_visual_qc") is not True:
@@ -3355,6 +3420,8 @@ def validate_final_manifest(paths: list[Path]) -> dict[str, Any]:
     for key, value in data.items():
         if (key == "missing" or key.startswith("missing_")) and nested_values_present(value):
             errors.append(f"production_manifest.json contains missing outputs in {key}")
+    if nested_values_present(data.get("export_errors")):
+        errors.append("production_manifest.json contains unresolved export errors")
     if nested_values_present(data.get("image2_rework_required")):
         errors.append("production_manifest.json still contains image2 rework")
 
@@ -3378,6 +3445,13 @@ def validate_final_manifest(paths: list[Path]) -> dict[str, Any]:
             if not output_path.is_file():
                 errors.append(f"production_manifest.json outputs[{index}] does not exist")
                 continue
+            size_bytes = output_path.stat().st_size
+            if "size_bytes" in output and output["size_bytes"] != size_bytes:
+                errors.append(f"production_manifest.json outputs[{index}] size_bytes mismatch")
+            is_aplus = ("aplus" in str(output.get("group", "")).lower()
+                        or output_path.parent.name.startswith("a_plus"))
+            if is_aplus and size_bytes >= 2_000_000:
+                errors.append(f"production_manifest.json outputs[{index}] A+ must be under 2000000 bytes")
             if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
                 errors.append(f"production_manifest.json outputs[{index}].sha256 is invalid")
             elif file_sha256(output_path) != expected_hash:
@@ -4408,15 +4482,14 @@ def determine_stage(
         )
 
     if not present(found, "competitor display logic"):
-        missing = ["competitor display-logic brief"]
-        if not present(found, "competitor materials"):
-            missing.append("competitor image/A+ material folder")
         return (
             "COMPETITOR_RESEARCH",
             "Product-specific competitor research",
-            missing,
-            "This product still needs its own competitor display-logic analysis.",
-            "Run amazon-competitor-creative-research for the current product.",
+            ["competitor display-logic brief or coverage gap in that brief"],
+            "The available competitor evidence has not yet been assessed.",
+            "Run amazon-competitor-creative-research with available sources. If no credible "
+            "peers are available, record the coverage gap in the brief and continue with "
+            "product evidence without requesting uploads or inventing comparisons.",
         )
 
     if not present(found, "self-product selling-point brief"):
@@ -4438,11 +4511,11 @@ def determine_stage(
             reason = "Product facts confirmation is blocked or rejected."
             action = "Resolve the blocked product facts, revise the product brief if needed, and write a passing product_facts_confirmation.md."
         elif not present(found, "product facts gate"):
-            reason = "The self-product brief exists, but category-specific critical product facts have not been gated."
-            action = "Create product_facts_gate.md from the current product category, competitor logic, and product brief; ask only category-critical missing facts."
+            reason = "The self-product brief exists, but the facts needed to support this offer have not been checked."
+            action = "Use the current offer and buyer evidence to create product_facts_gate.md. Ask only for missing facts that materially change the design."
         else:
             reason = "The dynamic product facts gate exists, but user/source confirmation is still missing."
-            action = "Ask the user to fill or approve product_facts_gate.md, then write product_facts_confirmation.md before big-brand research or style work."
+            action = "Reconcile the gate with the available evidence. Record NO_BLOCKING_MISSING_FACTS with sources when supported. Ask only for unresolved blocking facts."
         return (
             "PRODUCT_FACTS_GATE",
             "Dynamic product facts confirmation",
@@ -4754,8 +4827,6 @@ def is_human_blocked(stage: str, found: dict[str, list[Path]]) -> bool:
         "STYLE_CHOICE",
     }:
         return True
-    if stage == "COMPETITOR_RESEARCH" and not present(found, "competitor materials"):
-        return True
     return False
 
 
@@ -4801,7 +4872,15 @@ def build_state(
         selected_style,
         visual_preference.get("profile_path"),
         require_visual_preference,
+        project_root=root,
     )
+    # Raw images, preview reports and worker packets are relative to the plan.
+    # Preferences, active run, scheduler and source inventories stay at the project root.
+    production_base = root
+    if production_plan.get("valid") and production_plan.get("path"):
+        candidate = production_plan["path"].parent.resolve()
+        if candidate.is_relative_to(root.resolve()) and candidate.parent.name == "full_production":
+            production_base = candidate
     scheduler_state = validate_scheduler_state(
         found.get("scheduler state", []),
         root,
@@ -4811,19 +4890,19 @@ def build_state(
     )
     preflight = validate_preflight(
         found.get("deterministic preflight", []),
-        root,
+        production_base,
         production_plan.get("data") if production_plan.get("valid") else None,
     )
     post_generation_qc = validate_post_generation_qc(
         found,
-        root,
+        production_base,
         str(active_run.get("run_identity", "")),
         production_plan.get("data") if production_plan.get("valid") else None,
         preflight,
     )
     agent_task_registry = validate_agent_task_registry(
         found.get("agent task registry", []),
-        root,
+        production_base,
         str(active_run.get("run_identity", "")),
     )
     stage, stage_label, missing, stage_reason, next_action = determine_stage(

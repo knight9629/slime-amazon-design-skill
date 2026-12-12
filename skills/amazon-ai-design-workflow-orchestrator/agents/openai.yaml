@@ -1,6 +1,6 @@
 interface:
   display_name: "史莱姆亚马逊设计skill"
-  short_description: "从产品实拍到主图与 A+ 正式出图的完整设计流程（1.0.0 正式版）"
-  default_prompt: "使用 $amazon-ai-design-workflow-orchestrator（史莱姆亚马逊设计skill version 1.0.0），为这个文件夹里的产品做亚马逊主图和 A+：先检查产品照片和资料、确认制作范围，再按完整流程推进到正式出图。Contract: FULL_FLOW by default; follow references/reference_discovery.md v2; continue selected-style production in the same task via $amazon-image-production-runner; apply BOUNDED_RATIO_EXPORT; preserve CONTROLLER_SINGLE_WRITER and ONE_WORKER_ONE_SLOT. An explicit legacy selected-style project with no workflow-version marker and neither preference artifact follows its existing path and must not fabricate ratings."
+  short_description: "从产品实拍到主图与 A+ 正式出图的完整设计流程（1.1.0 正式版）"
+  default_prompt: "使用 $amazon-ai-design-workflow-orchestrator（史莱姆亚马逊设计skill version 1.1.0），为这个文件夹里的产品做亚马逊主图和 A+：先检查产品照片和资料、确认制作范围，再按完整流程推进到正式出图。Contract: FULL_FLOW by default; follow references/reference_discovery.md v2; continue selected-style production in the same task via $amazon-image-production-runner; apply BOUNDED_RATIO_EXPORT; preserve CONTROLLER_SINGLE_WRITER and ONE_WORKER_ONE_SLOT. An explicit legacy selected-style project with no workflow-version marker and neither preference artifact follows its existing path and must not fabricate ratings."
 policy:
   allow_implicit_invocation: true

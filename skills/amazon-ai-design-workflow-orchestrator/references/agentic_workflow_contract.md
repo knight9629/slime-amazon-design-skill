@@ -1,6 +1,6 @@
 # 主控与子智能体工作合同
 
-Version: `1.0.0`
+Version: `1.1.0`
 
 ## 强制不变量
 
@@ -44,7 +44,7 @@ Version: `1.0.0`
 - `READ_ONCE_PER_TURN`: 同一轮只读取一次 Skill 和合同；仅文件变化、上下文丢失或恢复时重读。
 - `INTERRUPTION_RESUME`: Mac 黑屏、休眠或断网后，从现有文件、registry、receipt 和 raw 输出恢复，不重做已完成工作。
 
-## 1.0.0 证据门禁
+## 1.1.0 证据门禁
 
 - `FULL_FLOW_EXCLUSIVE_CONTROL`: FULL_FLOW 不得被 brainstorming、HTML/CSS 或临时样图替换。
 - `ONE_MESSAGE_SCOPE_INTAKE`: 一次收齐 scope 并原子写入 `production_scope.json`。
@@ -68,7 +68,7 @@ Version: `1.0.0`
 
 ## 图片 worker 五字段任务包
 
-`LATEST_IMAGE_MODEL`: 主控先核对当前官方模型文档并验证可执行路线，再在 worker 任务消息中内联“已解析的目标模型、支持该模型的执行路线、版本验证状态”。这些是独立于五字段业务 packet 的执行指令，不追加 packet 字段，也不把模型名称塞进生图 prompt 冒充模型选择。`image2` / `provider: image2` 是兼容路线标识，不是真实模型版本。worker 不读额外文件；无法执行指定路线时返回标准 `OTHER` 失败，`error_message` 包含 `model_selection_unavailable`。严格要求最新模型而路线不可选择/核实时，主控在派发前标记 blocked，实际模型记为 `unknown` / `unverified`；不得偷偷改用付费 API。目标/实际模型、验证依据与官方来源由主控记录在既有 run notes，最小回执不构成底层版本证明。
+`LATEST_IMAGE_MODEL` 按入口的模型规则执行。默认使用获准的内置路线，优先最新稳定模型。实际版本不可见时记作 `unknown` / `unverified`。用户明确要求指定型号或可验证的最新版时，先查官方资料和工具能力，无法满足则在派发前返回 `blocked: model_selection_unavailable`。五字段 packet 和图片提示词之外传递目标、路线、是否强制和核实状态。worker 无法满足强制要求时返回 `OTHER`，`error_message` 包含 `model_selection_unavailable`。不得无授权切换付费路线或以 `image2` 推断实际版本。
 
 图片 packet 只能包含：
 
@@ -150,7 +150,7 @@ worker 不打开输出、不判断结构/文案/比例、不重读任何规则�
 
 ## 阶段并行规则
 
-`bootstrap_run.py` 创建的 `active_run.json` 必须写 `workflow_version: 1.0.0`。新正式 run 使用 `rater_contract_version: 2`；不要自动改写或批准正式版 v1 pool，也不要把旧文件的存在当作当前 stable 进度。
+`bootstrap_run.py` 创建的 `active_run.json` 必须写 `workflow_version: 1.1.0`。新正式 run 使用 `rater_contract_version: 2`；不要自动改写或批准正式版 v1 pool，也不要把旧文件的存在当作当前 stable 进度。
 
 1. 白底参考：3 个 thin image workers 同时生成 main/angle/structure；三张齐后自动 QC，再人工批准。
 2. 产品锁定后：竞品研究和本产品卖点研究可并行。

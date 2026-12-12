@@ -1,6 +1,6 @@
 # Production Scope Contract
 
-Version: `1.0.0`
+Version: `1.1.0`
 
 Use this file as the stable source of truth for `production_scope.json`.
 

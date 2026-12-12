@@ -1,6 +1,6 @@
 # Slot Manifest Contract
 
-Version: `1.0.0`
+Version: `1.1.0`
 
 Use this stable contract when sequential count-based filenames cannot represent the requested production set, especially Premium A+ carousel slides.
 
@@ -32,7 +32,8 @@ Use this stable contract when sequential count-based filenames cannot represent 
 - `BOUNDED_RATIO_EXPORT`: the raw image must be within 1% of its target aspect ratio; the script resizes it to the exact target size and records any non-identical ratio in `dimension_corrections` with the slot id. It never crops or pads, and a larger ratio error needs image2 rework.
 - Output file names must be unique within each group.
 - Do not combine `--slot-manifest` with count-based arguments.
-- A passing run writes `preview/production_manifest.json` with SHA-256 records. Missing, malformed, or over-limit-ratio slots write only `preview/partial_production_manifest.json`.
+- In either export mode, check the encoded RGB PNG before saving. For A+, require fewer than 2,000,000 bytes per image. Keep the raw if an export exceeds the limit and record the affected file in `export_errors`. See [upload checks](upload_checks.md).
+- A passing run writes `preview/production_manifest.json` with SHA-256 and `size_bytes` records. Missing, malformed, over-limit-ratio or oversize A+ slots yield a partial manifest under `preview/partial_production_manifest.json`.
 
 ## Command
 

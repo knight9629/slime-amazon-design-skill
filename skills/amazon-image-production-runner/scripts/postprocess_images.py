@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from io import BytesIO
 import json
 import re
 from pathlib import Path
@@ -24,6 +25,13 @@ SLOT_GROUP_FIXED_SIZES = {
     "premium_aplus_mobile": (600, 450),
 }
 BASIC_APLUS_MAX_IMAGES = 5
+APLUS_MAX_BYTES_EXCLUSIVE = 2_000_000
+
+
+class AplusLimitError(ValueError):
+    """The lossless file is too large. Keep the source for a separate export decision."""
+
+
 # BOUNDED_RATIO_EXPORT: image tools return a fixed pixel budget, so raw ratios
 # land a fraction of a percent off non-square targets (for example 1959x803 for
 # 1464x600). Within this limit the raw is resampled straight to the exact target;
@@ -113,6 +121,7 @@ def output_record(path: Path, group: str) -> dict[str, object]:
         "path": str(path.resolve()),
         "width": width,
         "height": height,
+        "size_bytes": path.stat().st_size,
         "sha256": file_sha256(path),
     }
 
@@ -232,6 +241,7 @@ def process_slot_manifest(
     partial_manifest_path = preview_dir / "partial_production_manifest.json"
     final_manifest_path.unlink(missing_ok=True)
 
+    export_errors: list[str] = []
     written: list[tuple[dict[str, object], Path]] = []
     missing: list[str] = []
     rework: dict[str, list[str]] = {}
@@ -246,7 +256,13 @@ def process_slot_manifest(
             output_path = (
                 base_dir / SLOT_GROUP_DIRECTORIES[group] / str(slot["output_file"])
             )
-            reason, correction = resize_for_target(raw_path, output_path, slot["size"])
+            try:
+                reason, correction = resize_for_target(
+                    raw_path, output_path, slot["size"], aplus=group in SLOT_GROUP_FIXED_SIZES
+                )
+            except AplusLimitError as exc:
+                export_errors.append(f"{slot['slot_id']}: {exc}")
+                continue
             if reason:
                 rework.setdefault(group, []).append(reason)
             else:
@@ -257,7 +273,7 @@ def process_slot_manifest(
 
     if validation_errors:
         status = "INVALID_SLOT_MANIFEST"
-    elif rework:
+    elif rework or export_errors:
         status = "REWORK_REQUIRED"
     elif missing:
         status = "INCOMPLETE"
@@ -279,6 +295,7 @@ def process_slot_manifest(
         "missing": missing,
         "image2_rework_required": rework,
         "validation_errors": validation_errors,
+        "export_errors": export_errors,
     }
     preview_dir.mkdir(parents=True, exist_ok=True)
     destination = final_manifest_path if status == "PASS" else partial_manifest_path
@@ -286,6 +303,8 @@ def process_slot_manifest(
     if status == "PASS":
         partial_manifest_path.unlink(missing_ok=True)
     if status != "PASS":
+        for error in export_errors:
+            print(f"Export issue: {error}")
         for error in validation_errors:
             print(f"Slot manifest error: {error}")
         for raw_file in missing:
@@ -300,7 +319,7 @@ def process_slot_manifest(
 
 
 def resize_for_target(
-    src: Path, dst: Path, size: tuple[int, int]
+    src: Path, dst: Path, size: tuple[int, int], *, aplus: bool = False
 ) -> tuple[str | None, dict[str, object] | None]:
     with Image.open(src) as image:
         image = ImageOps.exif_transpose(image).convert("RGB")
@@ -316,7 +335,19 @@ def resize_for_target(
             )
         resized = image.resize(size, Image.Resampling.LANCZOS)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        resized.save(dst, "PNG", optimize=True)
+        if aplus:
+            # Measure the actual encoded payload before touching any approved output.
+            with BytesIO() as buffer:
+                resized.save(buffer, "PNG", optimize=True, dpi=(96, 96))
+                length = buffer.tell()
+                if length >= APLUS_MAX_BYTES_EXCLUSIVE:
+                    raise AplusLimitError(
+                        f"{dst.name}: A+ PNG has {length} bytes, must be under "
+                        f"{APLUS_MAX_BYTES_EXCLUSIVE} bytes. Raw preserved. Review export options."
+                    )
+                dst.write_bytes(buffer.getvalue())
+        else:
+            resized.save(dst, "PNG", optimize=True)
     if exact_aspect:
         return None, None
     return None, {
@@ -388,6 +419,7 @@ def process_group(
     count: int,
     output_suffix: str,
     size: tuple[int, int],
+    export_errors: list[str],
 ) -> tuple[list[Path], list[str], list[str], list[dict[str, object]]]:
     written: list[Path] = []
     missing: list[str] = []
@@ -401,7 +433,13 @@ def process_group(
             continue
 
         output_path = output_dir / f"{prefix}_{index:02d}_{output_suffix}.png"
-        rework_reason, correction = resize_for_target(raw_path, output_path, size)
+        try:
+            rework_reason, correction = resize_for_target(
+                raw_path, output_path, size, aplus=prefix.startswith("aplus")
+            )
+        except AplusLimitError as exc:
+            export_errors.append(str(exc))
+            continue
         if rework_reason:
             rework_required.append(rework_reason)
         else:
@@ -521,8 +559,9 @@ def main() -> int:
         )
         return 2
 
+    export_errors: list[str] = []
     main_files, missing_main, rework_main, corrections_main = process_group(
-        raw_dir, main_dir, "main", args.main_count, "1x1", main_size
+        raw_dir, main_dir, "main", args.main_count, "1x1", main_size, export_errors
     )
     main_portrait_files: list[Path] = []
     missing_main_portrait: list[str] = []
@@ -542,10 +581,11 @@ def main() -> int:
             args.main_portrait_count,
             portrait_suffix,
             main_portrait_size,
+            export_errors,
         )
     aplus_suffix = f"{aplus_size[0]}x{aplus_size[1]}"
     aplus_files, missing_aplus, rework_aplus, corrections_aplus = process_group(
-        raw_dir, aplus_dir, "aplus", args.aplus_count, aplus_suffix, aplus_size
+        raw_dir, aplus_dir, "aplus", args.aplus_count, aplus_suffix, aplus_size, export_errors
     )
     basic_aplus_files, missing_basic_aplus, rework_basic_aplus, corrections_basic_aplus = process_group(
         raw_dir,
@@ -554,6 +594,7 @@ def main() -> int:
         args.basic_aplus_count,
         "970x600",
         SLOT_GROUP_FIXED_SIZES["basic_aplus"],
+        export_errors,
     )
     (
         premium_aplus_desktop_files,
@@ -567,6 +608,7 @@ def main() -> int:
         args.premium_aplus_desktop_count,
         "1464x600",
         (1464, 600),
+        export_errors,
     )
     (
         premium_aplus_mobile_files,
@@ -580,6 +622,7 @@ def main() -> int:
         args.premium_aplus_mobile_count,
         "600x450",
         (600, 450),
+        export_errors,
     )
 
     make_contact_sheet(
@@ -649,7 +692,7 @@ def main() -> int:
         + corrections_premium_aplus_desktop
         + corrections_premium_aplus_mobile
     )
-    status = "REWORK_REQUIRED" if all_rework else ("INCOMPLETE" if all_missing else "PASS")
+    status = "REWORK_REQUIRED" if all_rework or export_errors else ("INCOMPLETE" if all_missing else "PASS")
     grouped_outputs = [
         ("main", main_files),
         ("main_portrait", main_portrait_files),
@@ -669,6 +712,7 @@ def main() -> int:
         ],
         "dimension_corrections": all_corrections,
         "missing": all_missing,
+        "export_errors": export_errors,
         "main_outputs": [str(path) for path in main_files],
         "main_portrait_outputs": [str(path) for path in main_portrait_files],
         "legacy_aplus_outputs": [str(path) for path in aplus_files],
@@ -707,6 +751,8 @@ def main() -> int:
         f"{len(premium_aplus_mobile_files)} Premium A+ mobile images, "
         f"and {len(aplus_files)} legacy A+ images."
     )
+    for error in export_errors:
+        print(f"Export issue: {error}")
     if all_missing:
         print("Missing raw stems:")
         for stem in all_missing:
@@ -717,7 +763,7 @@ def main() -> int:
         for reason in all_rework:
             print(f"  {reason}")
         return 1
-    return 0
+    return 1 if export_errors else 0
 
 
 if __name__ == "__main__":

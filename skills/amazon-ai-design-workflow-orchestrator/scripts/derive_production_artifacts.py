@@ -161,7 +161,13 @@ def validate_plan(root: Path, plan: Any) -> list[str]:
         errors.append("production_plan.json status must be APPROVED")
     if str(plan.get("selected_style", "")).upper() not in {"A", "B", "C"}:
         errors.append("production_plan.json selected_style must be A, B, or C")
-    project_root = root.expanduser().resolve()
+    state_path = Path(__file__).resolve().parent / "design_workflow_state.py"
+    spec = importlib.util.spec_from_file_location("amazon_stable_plan_state", state_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load stable plan scope validator: {state_path}")
+    state = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(state)
+    project_root = state.production_project_root(root.expanduser().resolve())
     profile_path = project_root / "visual_preference_profile.json"
     if visual_preference_required(project_root) and not profile_path.is_file():
         errors.append(
@@ -248,12 +254,7 @@ def validate_plan(root: Path, plan: Any) -> list[str]:
             errors.append(f"{prefix}.independent must be true or false")
         if not isinstance(slot.get("parallel_gain"), bool):
             errors.append(f"{prefix}.parallel_gain must be true or false")
-    state_path = Path(__file__).resolve().parent / "design_workflow_state.py"
-    spec = importlib.util.spec_from_file_location("amazon_stable_plan_state", state_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load stable plan scope validator: {state_path}")
-    state = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(state)
+    errors.extend(state.validate_buyer_evidence(project_root, root, plan))
     errors.extend(state.validate_scope_plan_counts(project_root, slots))
     if not errors:
         try:
@@ -283,6 +284,39 @@ def packet_for_slot(root: Path, plan: dict[str, Any], slot: dict[str, Any]) -> d
         "referenced_image_paths": reference_paths,
         "output_path": str(raw_output_path),
     }
+
+
+def matrix_cell(value: Any) -> str:
+    if isinstance(value, list):
+        value = " · ".join(str(item) for item in value)
+    if value is None or value == "":
+        return "—"
+    return str(value).replace("|", r"\|").replace("\r", "").replace("\n", "<br>")
+
+
+def design_details(slots: list[dict[str, Any]]) -> list[str]:
+    """Split evidence and composition into readable tables. Preserve all supplied design fields."""
+    sections = [
+        ("购买判断与画面证据", ["image_role", "buyer_question", "buyer_result", "evidence_sources", "proof_method"]),
+        ("文案与小屏阅读", ["image_embedded_copy", "native_headline", "native_body", "alt_text", "mobile_readability"]),
+    ]
+    handled = {key for _, keys in sections for key in keys} | {
+        "slot_id", "group", "target_size", "module_task", "product_role", "product_exposure",
+        "output_path", "raw_output_path", "prompt", "estimated_seconds", "independent", "parallel_gain",
+    }
+    extra = sorted({key for slot in slots for key in slot} - handled)
+    for i in range(0, len(extra), 5):
+        sections.append(("画面设计与执行依据", extra[i:i + 5]))
+    lines = []
+    for title, keys in sections:
+        if not any(k in slot for k in keys for slot in slots):
+            continue
+        columns = ["slot_id", *keys]
+        lines.extend(["", f"## {title}", "", "| " + " | ".join(columns) + " |",
+                      "|" + "---|" * len(columns)])
+        for slot in slots:
+            lines.append("| " + " | ".join(matrix_cell(slot.get(k)) for k in columns) + " |")
+    return lines
 
 
 def derive_artifacts(
@@ -319,8 +353,8 @@ def derive_artifacts(
         width, height = slot["target_size"]
         matrix_lines.append(
             f"| {slot['slot_id']} | {slot['group']} | {width}x{height} | "
-            f"{slot['module_task']} | {slot['product_role']} | {slot['product_exposure']} | "
-            f"{slot['output_path']} |"
+            f"{matrix_cell(slot['module_task'])} | {matrix_cell(slot['product_role'])} | "
+            f"{matrix_cell(slot['product_exposure'])} | {matrix_cell(slot['output_path'])} |"
         )
         prompt_lines.extend(
             [
@@ -339,7 +373,10 @@ def derive_artifacts(
                 "slot_id": slot["slot_id"],
                 "output_path": slot["output_path"],
                 "target_size": slot["target_size"],
-                "expected_copy": slot.get("image_embedded_copy", []),
+                "group": slot["group"],
+                "image_role": slot.get("image_role"),
+                "raw_output_path": slot["raw_output_path"],
+                "image_embedded_copy": slot.get("image_embedded_copy", []),
             }
         )
         task_id = f"IMG-{slot['slot_id']}"
@@ -429,6 +466,7 @@ def derive_artifacts(
         "max_parallel_workers": HARD_MAX_CHILD_WORKERS,
         "tasks": registry_tasks,
     }
+    matrix_lines.extend(design_details(plan["slots"]))
     atomic_write_text(root / "完整出图版式规划矩阵.md", "\n".join(matrix_lines) + "\n")
     atomic_write_text(root / "prompts/full_production_prompts.md", "\n".join(prompt_lines) + "\n")
     atomic_write_json(root / "preview/preflight_qc_spec.json", {"version": 1, "slots": preflight_slots})

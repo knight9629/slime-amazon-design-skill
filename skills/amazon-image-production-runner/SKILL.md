@@ -5,18 +5,16 @@ description: "Use when the Amazon design orchestrator reaches selected-style for
 
 # 史莱姆亚马逊设计skill · 完整出图
 
-Skill version: `1.0.0`
+Skill version: `1.1.0`
 
 
-This is the stable `1.0.0` production runner. Ordinary Amazon main-image/A+ requests enter through `amazon-ai-design-workflow-orchestrator`; this runner requires a confirmed selected-style production context.
+This is the stable `1.1.0` production runner. Ordinary Amazon main-image/A+ requests enter through `amazon-ai-design-workflow-orchestrator`; this runner requires a confirmed selected-style production context.
 
 ## Image model default
 
-`LATEST_IMAGE_MODEL`: inherit the orchestrator's current, officially resolved model and apply the `imagegen` model policy. As checked on `2026-10-15`, the preferred target for product fidelity and precise edits is `gpt-image-2.5-sunburst`; recheck current official image-generation documentation for each new run. `image2`, `provider: image2` and `IMAGE2_PROVENANCE_GATE` are compatibility identifiers, not proof of an actual model version or a ban on newer GPT Image models.
+`LATEST_IMAGE_MODEL` — Prefer the newest stable model available through the authorized route. For ordinary requests use the built-in tool with real reference inputs. If the runtime does not expose a version, record `unknown` / `unverified` and continue without a version claim. `image2` remains a compatibility identifier. For a required specific or verifiably latest model, check current first-party documentation and execution controls before dispatch. If that requirement cannot be met, stop with `blocked: model_selection_unavailable`. Never select a backend by prompt or switch to a paid route without explicit permission. Inherit stricter user requirements and all visual-input, scope and QC rules.
 
-Before dispatch, confirm a supported model-selection parameter or current first-party runtime guarantee. A model name in the prompt cannot choose the backend. If selection or verification is unavailable for the required latest model, report `blocked: model_selection_unavailable`, actual model `unknown`, and verification `unverified`; do not generate, claim an upgrade, downgrade, or silently switch to a paid API. Preserve existing references, approved content, scope and QC gates. Record target/actual model, verification and official source separately from the legacy provider in the existing controller notes; leave old generation records intact.
-
-Inline the resolved model/route and verification state as execution instructions outside the unchanged five-field image packet and outside the image prompt. Every fresh image worker must receive them without reading extra files and return a standard `OTHER` failure with `model_selection_unavailable` if that execution route is unavailable.
+Keep target, actual model, verification and source separate in controller notes. Pass the capability and strictness decision to workers outside the five-field packet and image prompt. A worker unable to meet a strict requirement returns `OTHER` with `model_selection_unavailable`.
 
 ## Goal
 
@@ -54,7 +52,7 @@ Use the best available local sources:
 - `竞品卖点与展示逻辑整理.md` or equivalent competitor logic document
 - `大牌设计案例与版式库.md` or equivalent big-brand design case library
 - Approved `visual_preference_profile.json` bound to the current `visual_reference_pool.json`
-- The `类目设计思路匹配` / `Category Design Playbook Match` section from the product brief, when present
+- The `购买问题与画面证据` section of the current brief or equivalent approved product evidence. Follow `../amazon-ai-design-workflow-orchestrator/references/buyer_evidence.md` when deriving missing decisions.
 - `production_context_pack.md` from the orchestrator, when available
 - `production_handoff.md` from `amazon-creative-style-sampler`, when available as a compatibility source
 - `product_facts_confirmation.md` or equivalent confirmed Product Facts Gate
@@ -152,6 +150,10 @@ Create one folder per selected style at `<run_output_root>/full_production/<styl
 
 If continuing inside a style-sample branch that already has `samples`, leave it intact. Do not put full production outputs into `samples`.
 
+### Working directories
+
+Use the project root for `active_run.json`, `production_scope.json`, the preference pool/profile, scheduler and generation ledger. Use the selected production directory above for `production_plan.json`, matrix, derived packets, registry, raw files, QC and manifests. Pass that directory to `derive_production_artifacts.py --project-root`, `preflight_qc.py --base-dir` and `postprocess_images.py --base-dir`. For explicit slots pass the full path to the derived `slot_manifest.json`. The state command still takes the project root. Resolve slot paths relative to the production directory, with absolute paths for approved source images elsewhere in the project. Never copy old approvals into a new project to satisfy validation.
+
 ## Image2 Visual Input Gate
 
 Formal production must pass real image evidence through a supported visual-input route.
@@ -176,7 +178,7 @@ Formal production must pass real image evidence through a supported visual-input
    - Standard white-background product reference image: shape, proportions, color, material, distinctive structures (for example controls, ports, lens, stand, hinges), and visible accessories.
    - Local detail locks: high-risk buttons/knobs, grilles, logos, ports, hinges, labels, accessories, package contents, and forbidden distortions.
    - Product brief: confirmed selling points, risky claims, main image logic, A+ logic.
-   - Category design playbook match from the product brief: selected playbook, confidence, category image tasks, buyer results, proof methods, human-presence guidance, and rejected playbooks.
+   - Buyer questions, the evidence supporting each answer, its scope and the decision it enables.
    - Competitor logic: category norms and display priority only. Do not copy competitor layouts.
    - Big-brand design cases: current design patterns, layout variety, hierarchy, scene grammar, and mature module ideas. Do not copy exact brand layouts or assets.
    - Visual preference profile: apply `visual_system.keep/exclude` only to color, light, material, photography, and atmosphere; apply `layout_system.keep/exclude` only to type, copy hierarchy, icons, grid, whitespace, and reading rhythm. Use the corresponding anchor ids and `hybrid_recipe.rules`; enforce every `rejected_patterns` item.
@@ -184,17 +186,15 @@ Formal production must pass real image evidence through a supported visual-input
    - Human-use scene suitability from the selected `Style Spec` or production context; if missing, run the gate below before creating the matrix.
    - Product-exposure role check from the production context when present; otherwise apply the default `P0`-`P4` rule below.
 
-3. Apply the category design playbook gate.
-   - If the product brief has a `high` confidence matched playbook, use its category design tasks as inputs to the layout matrix.
-   - If the product brief has a `medium` confidence match, use only the explicitly borrowed tasks and keep uncertainty in the matrix.
-   - If there is no match or confidence is `low`, do not use category playbook assumptions.
-   - Do not use any rejected playbook trope. For example, do not apply apparel self-appearance/social-attention logic to projectors, appliances, tools, or furniture.
-   - Product truth, allowed claims, local detail locks, and selected style always outrank the category playbook.
+3. Map each planned slot to one buyer decision using `references/layout_matrix_contract.md`.
+   - Verify the answer on this exact variant. Carry the brief's source, buyer result, proof method, intended reading order and any limitations into the plan. Discard any treatment that relies on a hidden or unconfirmed feature.
+   - Preserve accepted legacy decisions. Build new work from the product evidence even when category, reviews or prior favorites are unavailable.
+
    - Third-party reference anchors provide design grammar only. They never authorize copied logos, brand assets, exact wording, protected layouts, or unsupported product geometry.
 
 4. Run the human-use scene suitability gate.
    - Classify whether real user presence is `high`, `medium`, or `low` value for this product.
-   - Use `high` when conversion depends on scale, operation, wearing/holding, comfort, sensory effect, fit, portability, room placement, or daily-use trust. Examples: fans, personal care, beauty tools, kitchen tools, home comfort products, fitness gear, wearables, handheld tools, pet/baby-adjacent products, and furniture.
+   - Use `high` when conversion depends on scale, operation, wearing/holding, comfort, sensory effect, fit, portability, room placement, or daily-use trust.
    - Use `medium` when people help scale or scene credibility but are not the main proof.
    - Use `low` when a person would distract from technical detail, create compliance risk, or conflict with the requested clean product/diagram image.
    - For `high` or `medium`, define allowed person expressions: front face, side face, upper body, hands, partial body, product operation, product placement, user feeling the benefit, or user scale reference.
@@ -208,7 +208,7 @@ Formal production must pass real image evidence through a supported visual-input
      - `露出等级`: one `P0`-`P4` level.
      - `重复风险`: low, medium, or high; judge whether this slot repeats nearby slots in product angle, size, scene, composition, or product role.
    - No-product challenge: before assigning `P1`-`P4`, ask whether the image would lose necessary buyer proof if the product disappeared. If the answer is no, make it a product-free module (`P0`) or use only local/detail evidence (`P1`) instead of placing another complete product.
-   - Visual Repetition Gate: role labels are not enough. If multiple slots use the same product reference and angle, the same front three-quarter product on furniture, or the same small-product-in-corner pattern, repeat risk is high even when module tasks differ.
+   - Visual Repetition Gate: role labels are not enough. If multiple slots use the same product reference and angle, the same front three-quarter product in a repeated setting, or the same small-product-in-corner pattern, repeat risk is high even when module tasks differ.
    - Assign every slot one product exposure level:
      - `P0` no product: scene result, user state, parameter structure, icons, brand mood, or abstract proof.
      - `P1` product detail: button, port, material, structure, accessory, operation detail, or partial product edge.
@@ -229,7 +229,7 @@ Formal production must pass real image evidence through a supported visual-input
    - If a slot fact changes, edit the plan and regenerate derived files; never hand-maintain conflicting copies.
    - A `LAYOUT_WORKER` and `COPY_WORKER` may prepare separate read-only-input drafts in parallel. They must write separate draft paths. The controller resolves conflicts and publishes the only official matrix.
    - Build one row per requested image.
-   - Each row must include: slot id, deliverable type, format, purpose, module task / `模块任务`, product role / `产品角色`, product exposure level `P0`-`P4`, product appearance reason, repeat risk / `重复风险`, product reference and angle, output size, layout type, product view/angle, scene/background, primary selling point, category design task, buyer result, proof method, best scene, text hierarchy, `image_embedded_copy`, `native_headline`, `native_body`, `alt_text`, `mobile_readability`, human-use requirement, person expression, interaction action, reference subset and role priority, local detail locks to invoke, big-brand design inspiration pattern, misfit tropes to avoid, and avoid list.
+   - Each row must include: slot id, deliverable type, format, purpose, module task / `模块任务`, product role / `产品角色`, product exposure level `P0`-`P4`, product appearance reason, repeat risk / `重复风险`, product reference and angle, output size, layout type, product view/angle, scene/background, primary selling point, buyer question, evidence sources, buyer result, proof method, best scene, text hierarchy, `image_embedded_copy`, `native_headline`, `native_body`, `alt_text`, `mobile_readability`, human-use requirement, person expression, interaction action, reference subset and role priority, local detail locks to invoke, big-brand design inspiration pattern, misfit tropes to avoid, and avoid list.
    - For main images, include `format` as `1:1` or `4:5 portrait`.
    - For every `4:5 portrait` main-image row, mark that the prompt must use the Main 4:5 Image2 Ratio Prompt Rule.
    - For Basic A+, include `a_plus_type` as `Basic` and `image_count`.
@@ -246,7 +246,7 @@ Formal production must pass real image evidence through a supported visual-input
 
 7. Write prompts first.
    - Save one prompt document in `prompts`, for example `full_production_prompts.md`.
-   - Include image slots, size targets, selected style, source paths when used, layout matrix rows, module tasks, product roles, product exposure levels, repeat risk, category design tasks, local detail locks, reusable mother-image plan, fixed prompt constraints, and the prompt preflight result.
+   - Include image slots, size targets, selected style, source paths when used, layout matrix rows, module tasks, product roles, product exposure levels, repeat risk, buyer questions and supporting evidence, local detail locks, reusable mother-image plan, fixed prompt constraints, and the prompt preflight result.
    - Apply `POSITIVE_CREATIVE_DIRECTION`: write every image prompt as a positive, complete art-direction brief rather than a list of facts plus vague style adjectives.
    - Apply `ONE_VISUAL_MEMORY_POINT`, `COPY_OCCURRENCE_RULE`, and `EVIDENCE_BASED_OMISSION` before prompt QC. Define composition variety directly from the current slot objective, visual memory point, spatial relationships, and read order.
    - For `4:5 portrait` main images, include the exact numeric canvas requirement and ratio exclusion from the Main 4:5 Image2 Ratio Prompt Rule.
@@ -279,6 +279,7 @@ Formal production must pass real image evidence through a supported visual-input
    - Do not assign two workers the same `slot_id` or canonical raw filename.
 
 9. Run batch image QC before export.
+   - Apply `references/upload_checks.md` before marking either the visual review or the export complete. Inspect narrow previews and source images side by side.
    - First run `scripts/preflight_qc.py` and write `preview/preflight_qc.json`. Check files, hashes, dimensions and expected raster copy before visual QC. Under `BOUNDED_RATIO_EXPORT`, same-aspect raws become `SAME_ASPECT_RESIZE_REQUIRED`, raws within 1% of the target ratio become `SMALL_RATIO_CORRECTION_CANDIDATE` (both route to visual QC), and a larger ratio error fails and returns that slot to image2.
    - If the OCR executable is absent or fails, record `OCR_UNAVAILABLE` / `OCR_ERROR`, set `requires_visual_qc`, and continue to visual copy review. Never convert missing OCR evidence into `PASS` or `PASS_WITH_NOTES`.
    - Write exactly three machine profiles: `preview/qc_product_structure.json`, `preview/qc_copy_style.json`, and `preview/qc_technical.json`. Each must reference the current `preflight_qc.json` hash and cover every planned slot.
@@ -307,21 +308,13 @@ Build the slot list after the user confirms the requested deliverables and count
 
 ### Main Image Slot Pool
 
-Choose only as many as the user requested, and name each slot from the current product brief and matched category playbook rather than copying this list:
-
-1. White-background hero product image.
-2. Core conversion selling point image.
-3. Key function, mechanism, or system proof, only if confirmed (for example a smart system, app, or built-in content).
-4. Performance or result proof for the product's main benefit (for example picture quality, airflow, capacity, comfort, or cleaning result).
-5. Setup, adjustment, support, placement, size, or operation image; depict only mechanisms and automation explicitly confirmed for the current product.
-6. Compatibility, accessory, or material/detail proof, only when relevant to this category.
-7. Scenario, package, service, or differentiator image.
+Start with the actual offer when a primary image is requested. For each gallery image, identify the next unresolved buyer question and choose the least ambiguous visual evidence. A request for gallery images alone does not introduce a primary image. Respect confirmed counts. Preserve the approved product, copy and style across sizes and vary the composition where needed for legibility. Follow `references/upload_checks.md` for primary, gallery and A+ checks.
 
 ### Main Image Format Variants
 
 Use this distinction throughout planning, prompting, and export:
 
-- `1:1`: primary compliant upload-safe format; recommended minimum `2000x2000`.
+- `1:1`: preferred square format, recommended minimum `2000x2000`. Verify the actual offer and storefront before claiming upload readiness.
 - `4:5 portrait`: fixed portrait format; recommended minimum `2000x2500`.
 - When both formats are requested, do not mechanically crop every `1:1` image. Create format-specific compositions for text-heavy, lifestyle, comparison, and infographic slots.
 - The first MAIN image should remain product-only and square unless the user explicitly chooses otherwise.
@@ -352,7 +345,7 @@ Use when the user chooses Premium A+:
 Reduce quota use by planning reusable visuals before generation:
 
 - One clean white-background product render can support multiple same-aspect export sizes.
-- One scenario mother image can serve a main image and an A+ module only when both requested outputs were planned as crop-safe and no local crop is needed.
+- Reuse confirmed source material across gallery and A+ with distinct compositions and evidence. Never duplicate the published gallery image in A+.
 - Generate product, scene, copy hierarchy, icons, specs, badges, and final visual composition directly with image2 by default.
 - Do not switch to local manual layout or mixed workflows unless the user explicitly asks for a different production method.
 - Mother-image reuse must not override layout diversity. Reuse a product/scene concept only when the matrix still produces visibly different compositions.
@@ -365,9 +358,9 @@ Always include these constraints when relevant:
 - When a slot shows product (`P1`-`P4`), pass that exact local source through `DIRECT_IMAGE_INPUT`; use adjacent `view_image` relay only as fallback. Path text or Markdown display is not enough.
 - Preserve the actual product body, silhouette, proportions, logo area, materials, and distinctive structures (for example controls, ports, lens, stand, hinges, seams).
 - Preserve local detail locks exactly when visible; do not let image2 reinterpret a locked button, knob, grille, logo, port, hinge, label, or package item.
-- Apply category-specific physical and compliance constraints only when supported by the current product truth, matched playbook, or confirmed brief; do not carry another SKU's constraints into this run.
-- Do not imply a power source, built-in battery, cordless or outdoor use, waterproofing, or other capability unless confirmed in the product brief.
-- Do not invent accessories, cables, handles, buttons, ports, screens, apps, or package contents.
+- Apply category-specific physical and compliance constraints only when supported by the current product truth, applicable platform rules, or confirmed brief; do not carry another SKU's constraints into this run.
+- Use the approved brief and visual sources to check every depicted feature, use condition, product state and included item.
+- Omit anything that implies an unsupported capability or changes the offer.
 - Do not use unauthorized platform logos, certification badges, licensed technology marks or standards claims (for example Dolby, HDR, ANSI, FDA, UL), or official authorization claims unless confirmed.
 - Put the required text, parameters, icons, badge intent, and layout hierarchy directly into the image2 prompt by default.
 - Main image white-background slot must stay product-centered, clean, and Amazon-safe.
@@ -385,11 +378,10 @@ Before writing any production prompt, separate and verify:
    - For slots that show product (`P1`-`P4`), use the standard white-background product reference image as the single visual source for downstream product form unless the user explicitly replaces it.
    - Confirm the selected product reference/source can be passed as a native referenced-image path; record `VISUAL_CONTEXT_RELAY` only when fallback is necessary.
 
-2. Category design task
-   - Matched playbook and confidence, or `none`.
-   - Category image task, buyer result, proof method, and best scene for this slot.
-   - Misfit tropes to avoid, especially rejected category playbooks.
-   - Confirm the category task supports the product truth instead of forcing an unrelated emotional or lifestyle trope.
+2. Buyer decision and proof
+   - What can the buyer decide after this image that they could not decide before?
+   - Where is the confirmed answer documented, which visible detail demonstrates it, and what condition must remain legible on mobile?
+   - Reject unsupported details and move any proof that cannot be shown truthfully into approved text only.
 
 3. Product exposure
    - Module task for this slot: recognition, function proof, experience, parameter, scene, accessory, trust, or closing conversion.

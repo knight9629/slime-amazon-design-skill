@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-from verify_package import EXPECTED_SKILLS, OS_GENERATED_NAMES, sha256, verify_package
+from verify_package import EXPECTED_SKILLS, OS_GENERATED_NAMES, is_os_generated, sha256, verify_package
 
 
 def check_environment():
@@ -25,7 +25,9 @@ def check_environment():
             print(label + "：未就绪（未安装或无法导入）")
     if not ready:
         print("运行环境未就绪。请使用 Python 3.10+，并在该 Python 环境执行：python3 -m pip install -r requirements.txt")
-    print("浏览、生图及真实图片引用能力仍需在 Codex 中检查；本检查不代表已完成生图或设计验收。")
+    print("已检测到 Tesseract，请按目标语言核对识别结果。" if shutil.which("tesseract")
+          else "未检测到 Tesseract，含文案的图片会转为逐项视觉复核，无需为安装额外配置 OCR。")
+    print("请在 Codex 中另行检查浏览、生图及真实图片引用能力。")
     return ready
 
 
@@ -38,6 +40,32 @@ def verify_installed(dest, manifest):
     for name in EXPECTED_SKILLS:
         if not (dest / name / "SKILL.md").is_file():
             raise ValueError("安装后缺少 Skill：" + name)
+
+
+def audit_install(dest, manifest):
+    """Compare all six existing modules without installing or rewriting user files."""
+    expected = {item["path"][len("skills/"):]: item["sha256"] for item in manifest["files"]
+                if item["path"].startswith("skills/")}
+    changes = []
+    for name in EXPECTED_SKILLS:
+        folder = dest / name
+        if not folder.is_dir():
+            changes.append("缺少模块 " + name)
+            continue
+        for relative, digest in expected.items():
+            if relative.startswith(name + "/"):
+                path = dest / relative
+                if not path.is_file() or path.is_symlink() or sha256(path) != digest:
+                    changes.append("缺失或版本不同 " + relative)
+        for path in folder.rglob("*"):
+            relative = path.relative_to(dest)
+            if is_os_generated(relative):
+                continue
+            if path.is_symlink() or (path.is_file() and relative.as_posix() not in expected):
+                changes.append("安装目录额外文件或链接 " + relative.as_posix())
+    if changes:
+        raise ValueError("安装内容与此包有差异，未修改任何文件。\n" + "\n".join(changes))
+    print("6 个已安装模块及其脚本、参考文件与本包哈希一致。")
 
 
 def install(root, dest, manifest, backup):
@@ -91,10 +119,12 @@ def install(root, dest, manifest, backup):
 
 def main():
     parser = argparse.ArgumentParser(description="安装史莱姆亚马逊设计 Skill 完整包。")
-    parser.add_argument("--check", action="store_true", help="只检查包和运行环境，不写入安装目录")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify-installed", action="store_true", help="只读核对已安装的六个模块和全部辅助文件")
+    mode.add_argument("--check", action="store_true", help="只检查包和运行环境，不写入安装目录")
     default_home = Path(os.environ.get("CODEX_HOME") or str(Path.home() / ".codex"))
     parser.add_argument("--dest", type=Path, default=default_home / "skills", help="指定 Skill 安装目录")
-    parser.add_argument("--backup", action="store_true", help="将同名 Skill 移到目录外备份后更新")
+    mode.add_argument("--backup", action="store_true", help="将同名 Skill 移到目录外备份后更新")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     try:
@@ -102,7 +132,9 @@ def main():
         print("安装包文件完整：6 个 Skill，发行版本 " + manifest["version"] + "。")
         print("Codex 技能目录：" + str(args.dest.expanduser().resolve()))
         ready = check_environment()
-        if args.check:
+        if args.verify_installed:
+            audit_install(args.dest.expanduser().resolve(), manifest)
+        if args.check or args.verify_installed:
             return 0 if ready else 2
         install(root, args.dest, manifest, args.backup)
         if not ready:
@@ -110,7 +142,7 @@ def main():
         print("请重新打开 Codex 或新建对话，让新安装的 Skills 被识别。")
         return 0
     except (OSError, ValueError, TypeError) as error:
-        print("安装失败：" + str(error), file=sys.stderr)
+        print(("检查失败，" if args.check or args.verify_installed else "安装失败，") + str(error), file=sys.stderr)
         return 1
 
 

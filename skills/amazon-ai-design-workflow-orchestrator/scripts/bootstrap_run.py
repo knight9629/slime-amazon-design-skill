@@ -30,7 +30,7 @@ NON_SOURCE_MARKERS = {
 }
 COMPETITOR_MARKERS = ("竞品", "competitor")
 RUN_OUTPUT_PARENT = "输出"
-WORKFLOW_VERSION = "1.0.0"
+WORKFLOW_VERSION = "1.1.0"
 
 
 def file_sha256(path: Path) -> str:

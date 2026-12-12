@@ -1,6 +1,6 @@
 # 正式生产子智能体合同
 
-Version: `1.0.0`
+Version: `1.1.0`
 
 本合同只在真实派发 worker 时生效。主控顺序执行不得创建空 packet、receipt、report 或 registry。
 
@@ -67,7 +67,7 @@ worker 不得修改：
 
 ## 图片 worker 五字段 packet
 
-`LATEST_IMAGE_MODEL`: 主控先核对当前官方模型文档并验证可执行路线，再在 worker 任务消息中内联“已解析的目标模型、支持该模型的执行路线、版本验证状态”。这些是独立于五字段业务 packet 的执行指令，不追加 packet 字段，也不把模型名称塞进生图 prompt 冒充模型选择。`image2` / `provider: image2` 是兼容路线标识，不是真实模型版本。worker 不读额外文件；无法执行指定路线时返回标准 `OTHER` 失败，`error_message` 包含 `model_selection_unavailable`。严格要求最新模型而路线不可选择/核实时，主控在派发前标记 blocked，实际模型记为 `unknown` / `unverified`；不得偷偷改用付费 API。目标/实际模型、验证依据与官方来源由主控记录在既有 run notes，最小回执不构成底层版本证明。
+`LATEST_IMAGE_MODEL` 按入口的模型规则执行。默认使用获准的内置路线，优先最新稳定模型。实际版本不可见时记作 `unknown` / `unverified`。用户明确要求指定型号或可验证的最新版时，先查官方资料和工具能力，无法满足则在派发前返回 `blocked: model_selection_unavailable`。五字段 packet 和图片提示词之外传递目标、路线、是否强制和核实状态。worker 无法满足强制要求时返回 `OTHER`，`error_message` 包含 `model_selection_unavailable`。不得无授权切换付费路线或以 `image2` 推断实际版本。
 
 只允许：
 

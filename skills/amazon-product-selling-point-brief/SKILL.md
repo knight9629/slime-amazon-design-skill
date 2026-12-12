@@ -9,7 +9,7 @@ description: "产品卖点简报 / $amazon-product-selling-point-brief / amazon-
 
 Create the upstream product document used before style recommendation and image generation.
 
-The brief must convert competitor display logic and the user's actual product facts into a truthful, usable selling-point hierarchy for Amazon main images, A+ pages, and brand story.
+Turn confirmed product facts and buyer questions into a usable selling-point hierarchy for Amazon main images, A+ pages and brand stories.
 
 ## Inputs
 
@@ -18,33 +18,25 @@ Use the available sources:
 - `竞品卖点与展示逻辑整理.md` or equivalent competitor logic document
 - User-provided product parameters and claims
 - Product reference board or white-background product image
-- Matched category design playbook guidance from `amazon-ai-design-workflow-orchestrator/references/category_design_playbooks.md`, when the orchestrator has run the category gate
+- Current offer, target marketplace and use context. Follow `../amazon-ai-design-workflow-orchestrator/references/buyer_evidence.md` in the complete bundle.
 - Existing listing title, bullets, QA, reviews, manual, spec sheet, or packaging list
 
 If key product facts are missing, create a dynamic Product Facts Gate and stop before style recommendation or image generation. Ask only for facts that materially affect claims, compliance, visual modules, scale, included items, or user-result proof. Do not invent unknown parameters.
 
 ## Workflow
 
-1. Extract competitor logic.
+1. Extract competitor logic when available. If unavailable, record the gap and continue using product evidence.
    - Identify P0/P1/P2 themes and display positions.
    - Note which themes require proof, authorization, or careful wording.
 
-2. Normalize self-product facts dynamically by product category.
-   - Start from visible product truth, user facts, competitor expectations, and buyer purchase reason.
-   - Do not use a fixed projector/electronics questionnaire for every product.
-   - For each likely selling point, classify whether it needs a confirmed parameter, a source document, user approval, or exclusion.
-   - Product-specific examples:
-     - Electrical appliance: dimensions, weight, power/input, battery/cord limits, runtime, modes/gears, noise, adjustable angle, cleaning, safety/certification, package contents.
-     - Furniture/storage: dimensions, material, load capacity, installation, included hardware, room fit, safety limits, package contents.
-     - Apparel/accessory: size chart, fabric/material, fit, care, color variants, closure, model/body guidance, compliance claims.
-     - Beauty/personal care: ingredients/material contact, mode levels, waterproof rating, charging, use areas, safety/certification, before/after claim proof.
-     - Electronics/projector/device: core specs, ports, connectivity, OS/app support, power, compatibility, heat/noise, accessories, certifications, content/logo authorization.
+2. Identify which buyer decision the current offer supports.
+   - Record the target use, variant, quantity, inclusions, exclusions and applicable conditions. Use only those facts that affect a decision, claim or depicted state. Category is useful for policy lookup and discovery only.
+   - Group available review, Q&A and return themes by decision risk with source, scope and limitations. Avoid personal details and quotes. No review data is required. Inferred questions are hypotheses, never reported as customer feedback.
 
-3. Run the category design playbook match when enough category evidence exists.
-   - Detect the product category from product name, Amazon category, competitor set, use case, visible form, and buyer purchase reason.
-   - Use category playbook guidance only when match confidence is `high`; for `medium`, borrow only specific tasks and mark uncertainty; for `low`, use no playbook.
-   - Record selected and rejected playbooks so category-specific tropes are not applied to mismatched products.
-   - Convert the matched playbook into image tasks: category design task, buyer result, proof method, best scene, human presence guidance, and misfit tropes to avoid.
+3. Derive an evidence-backed sequence.
+   - For each question, record the answer, exact product source, buyer result, proof method, needed scene or detail and what could be misread. Separate observations, hypotheses and unsupported or contradicted ideas. A competitor image can suggest a question but cannot certify the answer.
+   - A permitted use or tool mentioned in instructions does not prove its appearance or inclusion. Without visual evidence, explain it in approved words only, including in a brief. Do not propose even an icon or outline of that object. When an image is only described, label its contents as reported and verify the file before production.
+   - Rank by consequence for the buyer, evidence quality, differentiation and how clearly the image can demonstrate it. Merge duplicates. State what each requested image adds and why that order works. Use available material to fill the brief yourself.
 
 4. Separate claim types.
    - `confirmed`: user gave enough facts to use.
@@ -72,7 +64,7 @@ If key product facts are missing, create a dynamic Product Facts Gate and stop b
   - confirmed with source or user statement;
   - marked `unknown but intentionally excluded from claims`;
   - marked `unsupported/forbidden`.
-- Proceed only when `product_facts_confirmation.md` exists with a passing status, or when the user explicitly gives equivalent confirmation in the current turn and the confirmation file is written.
+- Follow the controller’s Product Facts Gate. When evidence covers every planned claim, record `Status: NO_BLOCKING_MISSING_FACTS` with sources and proceed. Reuse existing confirmations for unchanged facts. Never invent user approval.
 - If important facts remain unknown, the brief may contain low-risk style exploration ideas, but must not be treated as ready for formal page design.
 
 ## Output Format
@@ -83,47 +75,31 @@ Use this structure by default:
 # 我的产品信息与卖点优先级文档
 
 ## 核心结论
-- 最适合主打的 3 个卖点：
+- 最影响购买判断且有证据的卖点及原因
 - 不建议主打的点：
 - 最需要补证据的点：
 
 ## 产品事实表
-| 模块 | 已知事实 | 置信度 | 备注 |
+| 当前变体 | 已知事实 | 来源位置 | 适用条件与限制 |
 |---|---|---|---|
 
 ## 卖点优先级
 | 优先级 | 卖点 | 用户价值 | 展示位置 | 证据/限制 | 推荐表达 |
 |---|---|---|---|---|---|
 
-## 类目设计思路匹配
-- 判断类目：
-- 匹配证据：
-- 匹配置信度：high / medium / low
-- 调用类目库：
-- 不调用的相近类目及原因：
+## 购买问题与画面证据
+- 谁在什么情况下选择，依据是什么
+- 哪些疑问来自实际反馈，哪些是推断
+- 哪些主张暂时不能使用，哪些细节必须保留
 
-| 类目设计任务 | 用户结果 | 证明方式 | 最适合场景 | 人物出现建议 | 禁止误用 |
+| 买家疑问 | 已核实答案 | 本品证据位置 | 买家能据此判断什么 | 画面如何证明 | 容易误读之处 |
 |---|---|---|---|---|---|
 
-## 主图展示逻辑
-> 按本产品卖点优先级和类目设计任务命名每张图，不照抄其他类目的图位（例如投影仪的“画质图、连接兼容图”只适用于投影仪）。张数以用户确认的范围为准。
-1. 白底主图：
-2. 核心卖点图：
-3. <本产品第二卖点或功能证明>：
-4. <效果/结果证明，如画质、风力、容量、舒适度、清洁效果>：
-5. <使用、安装、尺寸或操作说明>：
-6. <细节、材质、配件或兼容性证明，仅在相关时>：
-7. 场景/包装/服务图：
+## 主图展示逻辑与 A+ 展示逻辑
+只写本次要求的范围，按每张图新增的判断安排顺序。首图展示实际在售内容。附图和 A+ 分配不同证明任务，避免重复同一张图。
 
-## A+ 展示逻辑
-1. 首屏：
-2. 核心功能总览：
-3. <按卖点优先级排列的功能/证明模块>：
-4. <效果或使用结果模块>：
-5. 易用性/使用方式：
-6. <细节、材质、尺寸或兼容性模块，仅在相关时>：
-7. 场景：
-8. 服务/包装：
+| 图位 | 回答的问题 | 顺序理由 | 主视觉与阅读顺序 | 手机端优先保留 | 排除项 |
+|---|---|---|---|---|---|
 
 ## 品牌故事方向
 - 可用叙事：
@@ -135,7 +111,7 @@ Use this structure by default:
 - 需要用户确认：
 
 ## Product Facts Gate
-- Detected category:
+- Current variant and intended use:
 - Buyer purchase reason:
 - Confirmed facts already supported:
 - Missing critical facts:
@@ -147,7 +123,7 @@ Use this structure by default:
 
 - Do not let competitor selling points override product truth.
 - Do not use platform logos, official app claims, licensed technology marks, standards or certification claims (for example Dolby, HDR, ANSI, FDA, UL, CE) unless the user confirms support or proof.
-- Do not imply capabilities the product lacks, such as cordless or outdoor use without a built-in battery, or waterproofing without a rating.
+- Exclude unsupported performance, usage conditions, included items and implied benefits from both copy and scene choices.
 - If the user gives a weak or incomplete spec, prefer cautious wording over strong claims.
 - Keep the final document practical for image prompts and design planning.
-- Category playbooks are advisory. They must not override confirmed product facts, claim risk, local detail locks, or competitor category norms.
+- Challenge any borrowed idea by removing the category name. Keep it only if the current brief still justifies the design choice.
